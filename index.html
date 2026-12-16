@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Engine Social Editor</title>
+<meta name="claude:search" content="A clean video editor with a dark glass interface where you watch Claude edit a video live. Its review page has a quality check (page checks, a timestamped report from Claude and a sign-off list). Its prep page has a searchable library: graphics by video style (Clean Premium, Engine Cinematic, 3D Isometric, Glass UI, Whiteboard, Sketchnote), music by mood and sound effects by category, each playable and pickable per video, plus your own uploads. It has an overview of projects and their pipeline, a prep page for the script and assets, an Edit Bay with a program monitor, a six-track timeline and a feed of every cut with its reason that you can replay step by step, and a review page for notes and export approval. Also known as an AI video editor, NLE, timeline editor or editing hub.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;650;700;800&family=Caveat:wght@700&family=Kalam:wght@700&display=swap">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:#070912;color:#eef0f6;font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-top:env(safe-area-inset-top,0px)}
+button{font:inherit;color:inherit;cursor:pointer}
+[hidden]{display:none!important}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40;max-width:calc(100% - 32px);padding:12px 16px;
+  font:600 14px/1.4 Inter,system-ui,sans-serif;background:rgba(20,22,34,.92);color:#eef0f6;border:1px solid rgba(255,255,255,.14);border-radius:12px;box-shadow:0 18px 40px -12px rgba(0,0,0,.7);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+@media(max-width:860px){.toast{bottom:calc(88px + env(safe-area-inset-bottom,0px))}}
+/* ═══ Production hub: glass UI (overview, edit bay, prep, review) ═══ */
+#hub{--g:rgba(255,255,255,.055);--gb:rgba(255,255,255,.11);--tx:#eef0f6;--dm:#9aa3b8;--ac:#f5c542;--acx:#1a1400;
+  min-height:100vh;display:grid;grid-template-columns:236px minmax(0,1fr);position:relative;isolation:isolate;color:var(--tx);font:16px/1.5 Inter,system-ui,sans-serif}
+#hub::before{content:"";position:fixed;inset:0;z-index:-1;background:
+  radial-gradient(55% 45% at 12% 8%,rgba(99,102,241,.34),transparent 62%),
+  radial-gradient(45% 40% at 88% 14%,rgba(236,72,153,.2),transparent 62%),
+  radial-gradient(60% 55% at 62% 100%,rgba(34,211,238,.16),transparent 62%),#070912}
+#hub h1,#hub h2,#hub h3{font-family:Inter,system-ui,sans-serif;color:var(--tx);letter-spacing:-.01em;margin:0;text-shadow:none}
+#hub h1{font-size:clamp(22px,2.6vw,32px);font-weight:700;line-height:1.1}
+#hub h2{font-size:clamp(22px,2.8vw,34px);font-weight:700;line-height:1.1}
+#hub h3{font-size:15px;font-weight:650}
+#hub hr{border:0;border-top:1px solid var(--gb);margin:16px 0}
+#hub p{margin:6px 0 0}
+#hub textarea,#hub input[type=text]{width:100%;background:rgba(0,0,0,.28);color:var(--tx);border:1px solid var(--gb);border-radius:12px;padding:10px 12px;font:16px/1.45 Inter,system-ui,sans-serif}
+#hub textarea:focus,#hub input[type=text]:focus{outline:2px solid var(--ac);outline-offset:1px}
+#hub button:focus-visible,#hub label.tb:focus-within{outline:2px solid var(--ac);outline-offset:2px}
+.glass,.bp{background:var(--g);border:1px solid var(--gb);border-radius:18px;backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 24px 60px -28px rgba(0,0,0,.7);min-width:0}
+.pad,.bp{padding:18px}
+.w{color:var(--dm,#9aa3b8);font-size:13px}
+.hside{position:sticky;top:0;height:100vh;border-radius:0;border-width:0 1px 0 0;display:flex;flex-direction:column;gap:24px;padding:22px 14px}
+.brand{display:grid;padding:0 8px}.brand b{font-size:17px;font-weight:700}
+.hnav{display:grid;gap:4px}
+.nv{display:flex;gap:12px;align-items:center;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid transparent;background:none;font:600 15px Inter,system-ui,sans-serif;color:var(--dm);text-align:left}
+.nv svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nv:hover{color:var(--tx);background:rgba(255,255,255,.05)}
+.nv[aria-current=page]{color:var(--tx);background:rgba(255,255,255,.1);border-color:var(--gb)}
+.hmain{padding:22px clamp(14px,3vw,34px) 48px;display:grid;gap:18px;align-content:start;max-width:1500px;width:100%}
+.htop{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+@media(max-width:860px){#hub{grid-template-columns:minmax(0,1fr)}
+  .hside{position:fixed;inset:auto 0 0 0;height:auto;z-index:20;border-width:1px 0 0;flex-direction:row;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
+  .brand{display:none}.hnav{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%;gap:2px}
+  .nv{flex-direction:column;gap:2px;font-size:11px;padding:6px 2px;justify-content:center;text-align:center}
+  .hmain{padding-bottom:110px}body.hubmode .toast{bottom:calc(88px + env(safe-area-inset-bottom,0px))}}
+.pill{display:inline-flex;gap:9px;align-items:center;padding:9px 16px;border-radius:999px;background:var(--g);border:1px solid var(--gb);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);font-size:14px;max-width:100%}
+.pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill i{width:9px;height:9px;border-radius:50%;background:var(--dm);flex:none}
+.pill.on i{background:#a78bfa;animation:ping 1.4s infinite}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(167,139,250,.7)}70%,100%{box-shadow:0 0 0 9px rgba(167,139,250,0)}}
+.tb{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);font:600 14px Inter,system-ui,sans-serif;color:var(--tx);cursor:pointer;white-space:nowrap}
+.tb:hover{background:rgba(255,255,255,.14)}
+.tb.gold{background:var(--ac);color:var(--acx);border-color:var(--ac)}.tb.gold:hover{filter:brightness(1.07)}
+.tb[disabled]{opacity:.4;cursor:not-allowed}
+.sec{margin-bottom:12px!important}
+#hubView{display:grid;gap:28px}
+.cards{align-items:start}
+#hub input[type=file]{font:14px Inter,sans-serif;color:var(--dm)}
+#hub input[type=file]::file-selector-button{font:600 13px Inter,sans-serif;color:var(--tx);background:rgba(255,255,255,.1);border:1px solid var(--gb);border-radius:10px;padding:8px 12px;margin-right:10px;cursor:pointer}
+/* overview */
+.hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);overflow:hidden}
+.poster{aspect-ratio:16/9;background:linear-gradient(135deg,rgba(99,102,241,.45),rgba(236,72,153,.3) 55%,rgba(34,211,238,.3));display:grid;place-items:center;padding:24px;text-align:center;font:800 clamp(18px,2.6vw,30px)/1.15 Inter,sans-serif}
+.poster img{width:100%;height:100%;object-fit:cover;display:block}
+.poster:has(img){padding:0}
+.hero-b{padding:24px;display:grid;gap:10px;align-content:center}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+.stages{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px}
+.stage{width:100%;display:flex;gap:10px;align-items:flex-start;text-align:left;padding:14px;border-radius:14px;background:var(--g);border:1px solid var(--gb);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);font:14px/1.35 Inter,sans-serif;color:var(--tx);cursor:pointer;min-height:72px}
+.stage:hover{background:rgba(255,255,255,.09)}
+.stage span{display:grid;gap:2px}.stage b{font-weight:650}
+.stage i{width:12px;height:12px;border-radius:50%;border:2px solid var(--dm);margin-top:4px;flex:none}
+.stage.done i{background:#4ade80;border-color:#4ade80}.stage.now{border-color:rgba(245,197,66,.6)}.stage.now i{border-color:var(--ac);background:var(--ac)}
+.stage.busy i{border-color:#a78bfa;animation:ping 1.4s infinite}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}
+.card{display:grid;gap:6px;align-content:start;text-align:left;padding:16px;color:var(--tx);font:15px/1.4 Inter,sans-serif;cursor:pointer}
+.card:hover{background:rgba(255,255,255,.09)}.card.on{border-color:rgba(245,197,66,.6)}
+.card.new{cursor:default}.card.new:hover{background:var(--g)}.card form{flex-wrap:nowrap}
+/* prep + review */
+.two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:start}
+.rv{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:1000px){.two,.rv{grid-template-columns:minmax(0,1fr)}}
+.assets{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:10px;margin:12px 0}
+.asset{display:grid;gap:6px;padding:10px;border-radius:12px;background:rgba(0,0,0,.2);border:1px solid var(--gb);font-size:14px}
+.asset img,.asset video,.ftype{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#000;display:grid;place-items:center}
+.prev{width:100%;aspect-ratio:16/9;border-radius:12px;background:#000;display:block}
+.prev.empty{display:grid;place-items:center;text-align:center;padding:20px}
+/* edit bay */
+#bay{display:grid;gap:16px}
+.bl{display:block;font:650 14px Inter,system-ui,sans-serif;margin-bottom:8px}
+.bh{display:flex;gap:8px;align-items:baseline;justify-content:space-between}
+.bay-main{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr) minmax(0,300px);gap:16px;align-items:start}
+@media(max-width:1150px){.bay-main{grid-template-columns:minmax(0,1fr)}.bay-main .monw{order:-1}#bayFeed{max-height:42vh!important}}
+.mon{position:relative;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+.mon video{width:100%;height:100%;object-fit:contain;display:block}
+.mon.gap video{visibility:hidden}
+#bayOvl{position:absolute;inset:0;pointer-events:none}
+.ot{position:absolute;left:6%;right:6%;bottom:9%;text-align:center;font:800 clamp(16px,3.2vw,34px)/1.1 Inter,sans-serif;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.9)}
+.ot.center{top:50%;bottom:auto;transform:translateY(-50%);font-size:clamp(22px,5vw,54px)}
+.og{position:absolute;right:5%;top:8%;max-width:45%;background:rgba(10,12,22,.72);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.2);color:#fff;padding:12px 16px;border-radius:12px;font:700 clamp(12px,2vw,18px)/1.2 Inter,sans-serif}
+.og img{display:block;max-width:100%;border-radius:8px}
+#bayEmpty{position:absolute;left:0;right:0;top:0;text-align:center;padding:12px 16px;color:var(--dm);font-size:13px}
+.transport{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.tc{font:600 15px ui-monospace,Menlo,monospace;margin-left:auto}
+.tcs{font:600 12px ui-monospace,Menlo,monospace;color:var(--ac)}
+#bayFeed{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px;max-height:min(62vh,600px);overflow:auto}
+.op{display:grid;gap:4px;padding:12px;border-radius:12px;background:rgba(0,0,0,.2);border:1px solid transparent;text-align:left;width:100%;font:14px/1.4 Inter,system-ui,sans-serif;color:var(--tx);cursor:pointer}
+.op:hover{border-color:var(--gb)}.op.cur{border-color:rgba(245,197,66,.65);background:rgba(245,197,66,.06)}.op.future{opacity:.35}
+.op .tg{font:700 11px Inter,sans-serif;color:#0b0d16;padding:2px 8px;border-radius:999px}
+.op.live{animation:slidein .45s ease-out}
+@keyframes slidein{from{transform:translateY(8px);opacity:0}}
+.typing{padding:6px 12px}.typing b{animation:blink 1s steps(2) infinite}@keyframes blink{50%{opacity:.3}}
+.banner{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:14px 18px;border-radius:16px;background:rgba(245,197,66,.08);border:1px solid rgba(245,197,66,.35);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+.tlbar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.hist{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:1 1 420px}
+.hist input{flex:1 1 160px;accent-color:var(--ac);min-height:44px}
+.tl{display:grid;grid-template-columns:76px minmax(0,1fr)}
+.heads div{height:40px;display:flex;align-items:center;gap:8px;font:600 12px Inter,sans-serif;color:var(--dm);border-bottom:1px solid rgba(255,255,255,.06)}
+.heads .rh{height:24px;border-bottom-color:rgba(255,255,255,.1)}
+.heads b{width:4px;height:18px;border-radius:2px}
+.tlscroll{overflow-x:auto;overflow-y:hidden;border-radius:10px}
+.tlin{position:relative;width:calc(var(--z,1)*100%);min-width:100%;cursor:pointer}
+.ruler{height:24px;position:relative;border-bottom:1px solid rgba(255,255,255,.1);touch-action:none}
+.ruler span{position:absolute;top:0;bottom:0;border-left:1px solid rgba(255,255,255,.12);padding-left:4px;font:11px ui-monospace,monospace;color:var(--dm);white-space:nowrap}
+.lane{height:40px;position:relative;border-bottom:1px solid rgba(255,255,255,.06)}
+.clip{position:absolute;top:5px;bottom:5px;border-radius:8px;background:color-mix(in srgb,var(--c) 24%,rgba(12,14,24,.9));border:1px solid color-mix(in srgb,var(--c) 70%,transparent);color:#fff;font:600 12px Inter,sans-serif;padding:0 8px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left;min-width:4px;cursor:pointer}
+.clip.sel{outline:2px solid #fff;outline-offset:1px}
+.clip.fresh{animation:fresh 1.6s ease-out}
+@keyframes fresh{0%{background:var(--ac);box-shadow:0 0 0 0 rgba(245,197,66,.8)}100%{box-shadow:0 0 0 8px rgba(245,197,66,0)}}
+.ph{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#ff4d6d;pointer-events:none;z-index:3}
+.ph::before{content:"";position:absolute;top:0;left:-5px;border:6px solid transparent;border-top-color:#ff4d6d}
+.cc{position:absolute;width:3px;margin-left:-1px;background:#a78bfa;z-index:4;pointer-events:none;transition:left .6s,top .6s;box-shadow:0 0 12px #a78bfa}
+.cc span{position:absolute;left:6px;top:0;background:#a78bfa;color:#120c26;font:700 11px Inter,sans-serif;padding:2px 8px;border-radius:999px;white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis}
+.pin{position:absolute;top:6px;width:10px;height:10px;margin-left:-5px;background:var(--ac);transform:rotate(45deg);z-index:2}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;font-size:14px;margin-top:10px}
+.nt{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:14px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+@media (prefers-reduced-motion: reduce){.cc{transition:none}.clip.fresh,.op.live,.pill.on i,.typing b,.stage.busy i{animation:none}}
+/* graphics library */
+.lib{display:grid;gap:14px}
+.lib-chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.chip2{flex:none;min-height:44px;padding:0 16px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--gb);font:600 14px Inter,sans-serif;color:var(--dm)}
+.chip2:hover{color:var(--tx)}.chip2[aria-pressed=true]{background:rgba(255,255,255,.15);color:var(--tx);border-color:rgba(255,255,255,.32)}
+.lib-head{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:18px;align-items:center}
+.lib-head img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;display:block}
+@media(max-width:640px){.lib-head{grid-template-columns:minmax(0,1fr)}}
+.lib-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px}
+.gcard{display:grid;gap:8px;align-content:start;padding:10px;border-radius:14px;background:rgba(0,0,0,.22);border:1px solid var(--gb)}
+.gcard.on{border-color:rgba(245,197,66,.75);background:rgba(245,197,66,.06)}
+.gcard .bh{align-items:center}
+.gopen{display:block;width:100%;padding:0;border:0;background:none;border-radius:10px;overflow:hidden;cursor:zoom-in}
+.gcard img.cimg{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;display:block}
+.tb.sm{padding:0 14px}
+.lmodal{position:fixed;inset:0;z-index:50;background:rgba(4,6,12,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:grid;place-items:center;padding:16px}
+.lbox{width:min(980px,100%);max-height:100%;overflow:auto;display:grid;gap:12px;padding:16px}
+/* graphic mock-ups: one renderer, styled per video style */
+.gm{container-type:inline-size;position:relative;aspect-ratio:16/9;overflow:hidden;background:var(--bg);color:var(--fg);font-family:var(--ff);border-radius:10px;text-align:left;line-height:1.15}
+.gm .x{position:absolute}
+.gm .crd{background:var(--cd);border:max(1px,.3cqw) solid var(--cb);box-shadow:var(--sh);border-radius:var(--r);backdrop-filter:var(--blur,none);-webkit-backdrop-filter:var(--blur,none);transform:var(--tilt,none)}
+.gm .ac{color:var(--ac);text-shadow:var(--glow)}
+.gm .hv{font-weight:var(--fw)}
+.gm .sil{position:absolute;bottom:0;width:36%;fill:currentColor;opacity:.13}
+.gm .bar{height:1.3cqw;border-radius:1cqw;background:currentColor;opacity:.16;margin-top:1.3cqw}
+.gm .btn{display:inline-block;background:var(--ac);color:var(--on);padding:1.6cqw 3.4cqw;border-radius:var(--r);font-weight:var(--fw);box-shadow:var(--glow2,none)}
+.gm .num{display:inline-grid;place-items:center;width:5cqw;height:5cqw;border-radius:50%;background:var(--ac);color:var(--on);font-weight:var(--fw);font-size:2.8cqw;flex:none}
+.s-premium{--bg:linear-gradient(160deg,#f7f4ed,#e8e2d4);--fg:#141414;--ac:#a8820f;--on:#fff;--cd:#fff;--cb:transparent;--sh:0 1.5cqw 4cqw rgba(0,0,0,.13);--ff:Inter,sans-serif;--fw:800;--r:1.4cqw;--glow:none}
+.s-cinematic{--bg:radial-gradient(80% 90% at 70% 40%,#2c2213,#0a0805 70%);--fg:#f3ead7;--ac:#f5c542;--on:#140f02;--cd:rgba(255,255,255,.04);--cb:rgba(245,197,66,.55);--sh:0 0 3cqw rgba(245,197,66,.2);--ff:Inter,sans-serif;--fw:800;--r:1cqw;--glow:0 0 2cqw rgba(245,197,66,.65);--glow2:0 0 3cqw rgba(245,197,66,.5)}
+.s-iso{--bg:linear-gradient(160deg,#eef2ff,#dce4fb);--fg:#1d2340;--ac:#4f5ff0;--on:#fff;--cd:#fff;--cb:transparent;--sh:1.2cqw 1.2cqw 0 #bfc8ee;--ff:Inter,sans-serif;--fw:800;--r:1cqw;--glow:none;--tilt:perspective(80cqw) rotateX(16deg) rotateY(-14deg)}
+.s-glass{--bg:radial-gradient(60% 70% at 18% 18%,#2d4ea3,transparent 70%),radial-gradient(55% 60% at 92% 90%,rgba(124,58,237,.45),transparent 70%),#0b1633;--fg:#fff;--ac:#7dd3fc;--on:#06202e;--cd:rgba(255,255,255,.12);--cb:rgba(255,255,255,.28);--sh:0 2cqw 5cqw rgba(0,0,0,.35);--ff:Inter,sans-serif;--fw:700;--r:2cqw;--glow:none;--blur:blur(1.2cqw)}
+.s-whiteboard{--bg:#fbfbf7;--fg:#1f1f1f;--ac:#d62839;--on:#fff;--cd:transparent;--cb:#1f1f1f;--sh:none;--ff:Caveat,"Comic Sans MS",cursive;--fw:700;--r:255px 15px 225px 15px/15px 225px 15px 255px;--glow:none}
+.s-sketch{--bg:#fff5e1;--fg:#2b2b2b;--ac:#f97316;--on:#fff;--cd:#fffdf7;--cb:#2b2b2b;--sh:.7cqw .7cqw 0 #2b2b2b;--ff:Kalam,"Comic Sans MS",cursive;--fw:700;--r:1.6cqw;--glow:none}
+.s-whiteboard .crd,.s-sketch .crd{border-width:max(1.5px,.4cqw)}
+.ltabs{display:flex;gap:6px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--gb);padding-bottom:10px}
+.ltab{min-height:44px;padding:0 16px;border-radius:10px;background:none;border:0;font:650 15px Inter,sans-serif;color:var(--dm)}
+.ltab[aria-selected=true]{color:var(--tx);background:rgba(255,255,255,.1)}
+.lq{margin-left:auto;min-height:44px;width:min(260px,100%);padding:0 14px;border-radius:10px;background:rgba(0,0,0,.25);border:1px solid var(--gb);color:var(--tx);font:16px Inter,sans-serif}
+@media(max-width:640px){.lq{margin-left:0;width:100%}}
+.brief{display:grid;gap:2px;padding:12px;border-radius:14px;background:rgba(245,197,66,.06);border:1px solid rgba(245,197,66,.28)}
+.brief .bh{margin-bottom:6px}
+.brow{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;text-align:left;background:none;border:0;padding:8px 4px;border-radius:8px;color:var(--tx);font:14px Inter,sans-serif;min-height:40px;align-items:baseline}
+.brow:hover{background:rgba(255,255,255,.05)}.brow b{font-weight:600;overflow-wrap:anywhere}
+.lcat{display:grid;gap:10px}
+.alist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:10px}
+.acard{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.22);border:1px solid var(--gb)}
+.acard.on{border-color:rgba(245,197,66,.75);background:rgba(245,197,66,.06)}
+.ainfo{display:grid;gap:3px;min-width:0}.ainfo b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ainfo audio{width:100%;height:36px;margin-top:4px}
+.pbtn{width:44px;height:44px;border-radius:50%;border:1px solid var(--gb);background:rgba(255,255,255,.1);color:var(--tx);font-size:14px;display:grid;place-items:center}
+.pbtn[aria-pressed=true]{background:var(--ac);color:#140f02;border-color:var(--ac)}
+.wave{display:flex;gap:2px;align-items:center;height:16px;margin-top:3px}.wave i{flex:1;background:rgba(255,255,255,.22);border-radius:1px}
+.acard.on .wave i{background:rgba(245,197,66,.6)}
+[hidden]{display:none!important}
+.qc{display:grid;gap:14px}
+.qcmeter{height:6px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden}.qcmeter i{display:block;height:100%;background:var(--ac);border-radius:6px;transition:width .4s}.qcmeter i.ok{background:#4ade80}
+.qcg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr);gap:12px;align-items:start}
+@media(max-width:1100px){.qcg{grid-template-columns:minmax(0,1fr)}}
+.qcbox{display:grid;gap:4px;padding:14px;border-radius:14px;background:rgba(0,0,0,.22);border:1px solid var(--gb)}
+.qcl{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:2px}
+.qcl li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:8px;font-size:14px;padding:6px 0}
+.qcl li i{font-style:normal;font-weight:700;color:var(--dm)}.qcl li.pass i{color:#4ade80}.qcl li.todo>span{color:var(--tx)}
+.qcm{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;align-items:center;font-size:14px;min-height:44px;cursor:pointer}
+.qcm input{width:20px;height:20px;accent-color:#f5c542}
+.qca{display:grid;gap:6px;margin-top:10px}
+.qci{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.03)}
+.qcb{font:700 11px Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase;padding:4px 8px;border-radius:6px}
+.qci.fail .qcb{background:rgba(248,113,113,.18);color:#fca5a5}.qci.warn .qcb{background:rgba(245,197,66,.16);color:#f5c542}.qci.pass .qcb,.qci.fixed .qcb{background:rgba(74,222,128,.15);color:#86efac}
+.qci.fixed>span:nth-child(2){opacity:.6}
+.qc>.bh{flex-wrap:wrap;gap:10px}
+@media(max-width:640px){.qci{grid-template-columns:auto minmax(0,1fr)}.qci>.tb,.qci>span:last-child:empty{grid-column:1/-1}}
+.qct{background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px;min-height:24px}
+</style></head><body>
+<div id="hub">
+  <aside class="hside glass"><div class="brand"><span class="w">Engine Social</span><b>Editor</b></div><nav class="hnav" aria-label="Editor" id="nav"></nav></aside>
+  <main class="hmain"><header class="htop"><div id="bayHead"><span class="w">Overview</span><h1>Engine Social Editor</h1></div><div id="bayStatus" class="pill" role="status"><i></i><span>Loading</span></div></header>
+    <div id="hubView"></div><div id="bay" hidden></div></main>
+</div>
+<div class="toast" id="toast" hidden role="status"></div>
+<script src="config.js"></script>
+<script src="drive.js"></script>
+<script>
+{
+// ═════════ basics ═════════
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const blob = id => window.ESE_BLOB ? window.ESE_BLOB(id) : "/_blob/" + encodeURIComponent(String(id));
+const fmt = t => { t = Math.max(0, +t || 0); return `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`; };
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+function toast(t) { const el = $("#toast"); el.textContent = t; el.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => el.hidden = true, 2800); }
+let q = Promise.resolve();
+function queue(fn) { q = q.then(fn).catch(() => toast("Couldn't save. Try again")); return q; }
+const clone = d => JSON.parse(JSON.stringify(d || {}));
+
+// ═════════ data: projects/<id>, projects/<id>/ops, projects/<id>/edit/live, prep/<id>, requests, meta/current ═════════
+let db = null, assetsApi = null, pid = null, proj = null, projects = [], prep = { script: "", notes: "", assets: [] };
+let realOps = [], bayLive = null, bayNotes = [], projUnsubs = [];
+const projTitle = () => (proj && proj.title) || (pid ? pid : "No project open");
+function subscribeProject(id) {
+  projUnsubs.forEach(u => u()); projUnsubs = []; pid = id; proj = null; realOps = []; bayLive = null; bayNotes = []; prep = { script: "", notes: "", assets: [] }; bayUpto = null; baySel = null; qcReport = null; qcChecks = {};
+  if (bayDemo) bayEndDemo();
+  if (!id) return refresh();
+  projUnsubs.push(db.doc("projects/" + id).onSnapshot(s => { proj = s.exists ? clone(s.data()) : null; refresh(); }, () => {}));
+  projUnsubs.push(db.collection(`projects/${id}/ops`).onSnapshot(s => { const prev = realOps.length;
+    realOps = s.docs.map(d => clone(d.data())).sort((a, b) => (+a.n || 0) - (+b.n || 0) || String(a.at || "").localeCompare(String(b.at || "")));
+    if (BAY && !bayDemo) { bayCompute(); bayRender(realOps.length > prev); } else { bayStatus(); soft(); } }, () => {}));
+  projUnsubs.push(db.doc(`projects/${id}/edit/live`).onSnapshot(s => { bayLive = s.exists ? clone(s.data()) : null; if (!bayDemo) { bayStatus(); if (BAY) bayFeed(); } }, () => {}));
+  projUnsubs.push(db.doc(`projects/${id}/qc/report`).onSnapshot(s => { qcReport = s.exists ? clone(s.data()) : null; soft(); }, () => {}));
+  projUnsubs.push(db.doc(`projects/${id}/qc/checks`).onSnapshot(s => { qcChecks = s.exists ? (clone(s.data()).ticks || {}) : {}; soft(); }, () => {}));
+  projUnsubs.push(db.doc("prep/" + id).onSnapshot(s => { prep = s.exists ? clone(s.data()) : { script: "", notes: "", assets: [] }; prep.assets = prep.assets || []; soft(); }, () => {}));
+  projUnsubs.push(db.collection("requests").where("project", "==", id).onSnapshot(s => {
+    bayNotes = s.docs.map(d => Object.assign({ id: d.id }, clone(d.data()))).sort((a, b) => String(a.at || "").localeCompare(String(b.at || "")));
+    if (BAY) { bayNotesRender(); bayBanner(); bayTimeline(); } else soft(); }, () => {}));
+}
+function refresh() { bayHead(); bayStatus(); if (BAY) { bayCompute(); baySrc(); bayBanner(); bayInsp(); } else soft(); }
+function savePrep(msg) { if (!db || !pid) { toast("Open a project first"); return Promise.resolve(); }
+  prep.updatedAt = new Date().toISOString(); const body = clone(prep); return queue(() => db.doc("prep/" + pid).set(body).then(() => { if (msg) toast(msg); })); }
+function openProject(id) { if (!db || id === pid) return; queue(() => db.doc("meta/current").set({ project: id, at: new Date().toISOString() })); toast("Opening project"); }
+async function createProject(title, link, file) {
+  if (!db) { toast("Open this page on claude.ai to add projects"); return; }
+  const id = (title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "project") + "-" + Date.now().toString(36);
+  const doc = { title, created: today(), at: new Date().toISOString(), status: "new", sourceLink: link || null, source: null };
+  if (file) { if (!assetsApi) { toast("Uploads need claude.ai"); return; } if (file.size > 20 * 1024 * 1024) { toast(`${file.name} is over 20 MB: use a Drive link instead`); return; }
+    toast(`Uploading ${file.name}…`); try { const r = await assetsApi.upload(file); doc.source = r.id; doc.sourceName = file.name; } catch (e) { toast(e && e.message ? e.message : "Upload failed"); return; } }
+  await queue(() => db.doc("projects/" + id).set(doc));
+  await queue(() => db.collection("requests").add({ project: id, kind: "new-project", text: `New project: ${title}`, link: link || null, at: new Date().toISOString(), status: "new" }));
+  await queue(() => db.doc("meta/current").set({ project: id, at: new Date().toISOString() }));
+  toast("Project created"); location.hash = "overview";
+}
+
+// ═════════ EDIT BAY: a Premiere-style editor where you watch Claude cut the video live ═════════
+// Claude (on the Mac) writes every edit step to projects/<id>/ops/<n> as {n, at, kind, text, why, t, track, patch}
+// and where it is working to projects/<id>/edit/live as {state, step, t, track, progress}. The page rebuilds the
+// timeline from the steps in order, so the history slider can replay the whole edit one step at a time.
+// patch = {source, duration, add:[clip], update:[{id,...}], remove:[id]}; clip = {id, track, start, end, in, label, text, pos, image, audio}
+const TRK = [
+  { id: "V2", name: "Graphics", col: "#a27dff" }, { id: "T1", name: "Text", col: "#6a8cff" }, { id: "V1", name: "Video", col: "#2ee6c8" },
+  { id: "A1", name: "Voice", col: "#5ee6a2" }, { id: "A2", name: "Music", col: "#ff3b5c" }, { id: "A3", name: "SFX", col: "#ffcf4a" } ];
+const TKC = Object.fromEntries(TRK.map(t => [t.id, t]));
+const OPTAG = { look: ["Watch", "#2ee6c8"], think: ["Think", "#a59fd0"], cut: ["Cut", "#ff3b5c"], trim: ["Trim", "#ff8fbd"], add: ["Add", "#5ee6a2"], move: ["Move", "#6a8cff"], delete: ["Delete", "#ff6b5e"], render: ["Render", "#ffcf4a"], done: ["Done", "#ffcf4a"], note: ["Your note", "#ffcf4a"] };
+let BAY = false, bayUpto = null, baySel = null, bayT = 0, bayPrevT = 0, bayZoom = 1;
+let bayDemo = null, bayPlaying = false, bayCur = null, bayLast = 0, bayRaf = 0, bayRep = 0, bayAud = [], bayOvlKey = "", BS = { src: null, clips: [], end: 10, n: 0 };
+const bayOps = () => bayDemo ? bayDemo.ops : realOps;
+const bayL = () => bayDemo ? bayDemo.live : bayLive;
+const cin = c => c.in ?? c.start;
+const ago = iso => { const m = (Date.now() - Date.parse(iso)) / 60000; return !isFinite(m) ? "" : m < 1 ? "just now" : m < 60 ? Math.round(m) + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; };
+function applyOps(ops, n) {
+  const clips = new Map(); let src = null, dur = 0;
+  ops.slice(0, n).forEach(o => { const p = o.patch || {}; if (p.source) src = p.source; if (+p.duration) dur = +p.duration;
+    (p.remove || []).forEach(id => clips.delete(id));
+    (p.add || []).forEach(c => clips.set(c.id, Object.assign({}, c)));
+    (p.update || []).forEach(u => { const c = clips.get(u.id); if (c) Object.assign(c, u); }); });
+  const list = [...clips.values()].map(c => Object.assign(c, { start: +c.start || 0, end: +c.end || 0, in: c.in == null ? undefined : +c.in })).filter(c => c.end > c.start).sort((a, b) => a.start - b.start);
+  const vEnd = Math.max(0, ...list.map(c => c.end));
+  return { src, clips: list, end: Math.max(vEnd || dur, 5) };
+}
+function bayCompute() { const ops = bayOps(), n = bayUpto == null ? ops.length : Math.min(bayUpto, ops.length);
+  BS = Object.assign(applyOps(ops, n), { n }); if (!BS.src && !bayDemo) BS.src = proj && (proj.source || proj.preview) || null; }
+function bayOn() { const L = bayL(), ops = bayOps(), last = ops[ops.length - 1];
+  if (L && L.state) return L.state === "working" || L.state === "rendering";
+  return !!(last && last.at && Date.now() - Date.parse(last.at) < 120000); }
+
+function bayBuild() {
+  const b = $("#bay"); b.dataset.built = "1";
+  b.innerHTML = `<div id="bayBanner"></div>
+  <div class="bay-main">
+    <section class="bp"><div class="bh"><h3>Claude's process</h3><span class="w" id="bayCount"></span></div><ol id="bayFeed"></ol></section>
+    <section class="bp monw"><div class="mon" id="bayMon"><video id="bayVid" playsinline preload="metadata"></video><div id="bayOvl"></div><div id="bayEmpty" hidden></div></div>
+      <div class="transport"><button class="tb gold" id="bayPlay">Play</button><button class="tb" id="bayBack" aria-label="Back 5 seconds">−5 s</button><button class="tb" id="bayFwd" aria-label="Forward 5 seconds">+5 s</button><span class="tc" id="bayTc">0:00 / 0:00</span></div></section>
+    <section class="bp"><div id="bayInsp"></div><hr>
+      <label class="bl" for="bayNote">Note for Claude at the playhead</label><textarea id="bayNote" rows="3" placeholder="e.g. cut this pause, bigger text here, swap this graphic"></textarea>
+      <div class="row" style="margin-top:8px"><button class="tb gold" id="baySend">Send note at 0:00</button></div><div id="bayNotes" style="margin-top:8px"></div></section>
+  </div>
+  <section class="bp"><div class="tlbar"><h3>Timeline</h3>
+      <div class="hist"><button class="tb" id="bayReplay">Replay the process</button><input type="range" id="bayHist" min="0" max="0" value="0" aria-label="Edit history step"><span class="w" id="bayHistLbl"></span><button class="tb" id="bayLatest">Latest</button></div>
+      <div class="row"><button class="tb" id="bayZout" aria-label="Zoom out">−</button><button class="tb" id="bayZin" aria-label="Zoom in">+</button></div></div>
+    <div class="tl"><div class="heads"><div class="rh"></div>${TRK.map(t => `<div><b style="background:${t.col}"></b>${t.name}</div>`).join("")}</div>
+      <div class="tlscroll" id="bayScroll"><div class="tlin" id="bayTl"></div></div></div></section>`;
+  $("#bayPlay").onclick = bayPlay; $("#bayBack").onclick = () => baySeek(bayT - 5); $("#bayFwd").onclick = () => baySeek(bayT + 5);
+  $("#bayReplay").onclick = bayReplay; $("#bayLatest").onclick = () => { if (bayRep) bayReplay(); bayUpto = null; bayCompute(); bayRender(); };
+  $("#bayHist").oninput = e => { const ops = bayOps(), v = +e.target.value; if (bayRep) bayReplay(); bayUpto = v >= ops.length ? null : v; bayCompute(); bayRender(); const o = ops[v - 1]; if (o && o.t != null) baySeek(+o.t); };
+  $("#bayZin").onclick = () => { bayZoom = Math.min(16, bayZoom * 2); bayTimeline(); };
+  $("#bayZout").onclick = () => { bayZoom = Math.max(1, bayZoom / 2); bayTimeline(); };
+  $("#baySend").onclick = baySend; $("#bayNote").onkeydown = e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) baySend(); };
+  const tl = $("#bayTl"); let drag = false;
+  const seekAt = e => { const r = tl.getBoundingClientRect(); baySeek((e.clientX - r.left) / r.width * BS.end); };
+  tl.onpointerdown = e => { if (!e.target.closest(".ruler")) return; drag = true; try { tl.setPointerCapture(e.pointerId); } catch (x) {} seekAt(e); };
+  tl.onpointermove = e => { if (drag) seekAt(e); }; tl.onpointerup = tl.onpointercancel = () => { drag = false; };
+  tl.onclick = e => { if (e.target.closest("[data-clip]") || e.target.closest(".ruler")) return; seekAt(e); };
+  document.addEventListener("keydown", e => { if (!BAY || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || "")) return;
+    if (e.key === " ") { e.preventDefault(); bayPlay(); } else if (e.key === "ArrowLeft") baySeek(bayT - (e.shiftKey ? 5 : 1)); else if (e.key === "ArrowRight") baySeek(bayT + (e.shiftKey ? 5 : 1)); });
+}
+function bayRender(fresh) { bayHead(); bayStatus(); bayBanner(); bayFeed(fresh); bayTimeline(); bayInsp(); bayNotesRender(); baySrc();
+  const ops = bayOps(), h = $("#bayHist"); h.max = ops.length; h.value = BS.n; h.disabled = !ops.length; $("#bayReplay").disabled = !ops.length;
+  $("#bayHistLbl").textContent = !ops.length ? "No steps yet" : bayUpto == null ? `Latest · ${ops.length} step${ops.length === 1 ? "" : "s"}` : `Step ${BS.n} of ${ops.length}`; }
+function bayHead() { const el = $("#bayHead"); if (!el) return; const v = VIEWS.find(x => x[0] === VIEW); el.innerHTML = `<span class="w">${v ? v[1] : "Edit Bay"}</span><h1>${esc(projTitle())}</h1>`; }
+function bayStatus() { const L = bayL(), ops = bayOps(), last = ops[ops.length - 1], on = bayOn();
+  const txt = on ? (L && L.state === "rendering" ? `Claude is rendering${L.progress != null ? " · " + Math.round(L.progress * 100) + "%" : ""}` : `Claude is editing${L && L.step ? " · " + L.step : last ? " · " + (last.text || "") : ""}`)
+    : last ? `Claude is idle${last.at ? " · last step " + ago(last.at) : ""}` : pid ? "Claude hasn't started this edit" : "Ready for a new project";
+  const p = $("#bayStatus"); p.className = "pill" + (on ? " on" : ""); p.innerHTML = `<i></i><span>${esc(txt)}</span>`; bayCursor(); }
+function bayBanner() { const el = $("#bayBanner"); if (!el) return; const pend = bayNotes.some(r => r.kind === "start-edit" && r.status !== "done");
+  if (bayDemo) el.innerHTML = `<div class="banner"><span>Sample session: this shows what a live edit looks like. Nothing here is saved to your project.</span><div class="row"><button class="tb" id="bayDemoAgain">Watch again</button><button class="tb gold" id="bayDemoEnd">Back to the real project</button></div></div>`;
+  else if (!realOps.length) el.innerHTML = `<div class="banner"><span>${pend ? "You asked Claude to edit this video. Every step shows up here live once Claude starts on the Mac." : "Claude hasn't edited this project in the Edit Bay yet."}</span><div class="row"><button class="tb" id="bayDemoGo">Watch a sample session</button>${pend || !db ? "" : `<button class="tb gold" id="bayStart">Ask Claude to edit it</button>`}</div></div>`;
+  else el.innerHTML = "";
+  const g = id => el.querySelector(id);
+  if (g("#bayDemoGo")) g("#bayDemoGo").onclick = bayStartDemo;
+  if (g("#bayDemoAgain")) g("#bayDemoAgain").onclick = () => { bayEndDemo(); bayStartDemo(); };
+  if (g("#bayDemoEnd")) g("#bayDemoEnd").onclick = bayEndDemo;
+  if (g("#bayStart")) g("#bayStart").onclick = () => { if (!db || !pid) return;
+    queue(() => db.collection("requests").add({ project: pid, kind: "start-edit", text: "Edit this video in the Edit Bay and log every step", t: null, at: new Date().toISOString(), status: "new" }).then(() => toast("Asked Claude to start the edit"))); };
+}
+function bayFeed(fresh) { const ops = bayOps(), n = BS.n, el = $("#bayFeed"); if (!el) return;
+  const near = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+  $("#bayCount").textContent = ops.length ? `${ops.length} step${ops.length === 1 ? "" : "s"}` : "";
+  el.innerHTML = (ops.map((o, i) => { const [tg, col] = OPTAG[o.kind] || [o.kind || "Step", "#a59fd0"];
+    return `<li><button class="op ${i === n - 1 ? "cur" : ""} ${i >= n ? "future" : ""} ${fresh && i === n - 1 ? "live" : ""}" data-op="${i}">
+      <span class="row" style="gap:8px"><span class="tg" style="background:${col}">${esc(tg)}</span>${o.t != null ? `<span class="tcs">${fmt(+o.t)}</span>` : ""}<span class="w">${o.at ? esc(ago(o.at)) : ""}</span></span>
+      <span>${esc(o.text || "")}</span>${o.why ? `<span class="w">Why: ${esc(o.why)}</span>` : ""}</button></li>`; }).join("")
+    || `<li class="w" style="padding:8px">No steps yet. When Claude edits this video, every cut, caption and sound shows up here as it happens, with the reason for it.</li>`)
+    + (bayOn() && bayUpto == null ? `<li class="w typing">Claude is working on the next step <b>…</b></li>` : "");
+  el.querySelectorAll("[data-op]").forEach(b => b.onclick = () => { const i = +b.dataset.op; if (bayRep) bayReplay(); bayUpto = i + 1 >= ops.length ? null : i + 1; bayCompute(); bayRender(); if (ops[i].t != null) baySeek(+ops[i].t); });
+  if (bayUpto == null && (fresh || near)) el.scrollTop = el.scrollHeight; else { const c = el.querySelector(".op.cur"); if (c) c.scrollIntoView({ block: "nearest" }); }
+}
+function bayTimeline() { const tl = $("#bayTl"); if (!tl) return; const S = BS, E = S.end, pct = t => (100 * t / E).toFixed(3) + "%";
+  const lp = (bayOps()[S.n - 1] || {}).patch || {}, fresh = new Set([...(lp.add || []), ...(lp.update || [])].map(c => c.id));
+  const step = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600].find(s => E / s <= 10 * bayZoom) || 600;
+  let ticks = ""; for (let t = 0; t <= E; t += step) ticks += `<span style="left:${pct(t)}">${fmt(t)}</span>`;
+  const pins = bayNotes.filter(r => r.kind === "note" && r.t != null && +r.t <= E).map(r => `<i class="pin" style="left:${pct(+r.t)}" title="${esc(r.text)}"></i>`).join("");
+  tl.style.setProperty("--z", bayZoom);
+  tl.innerHTML = `<div class="ruler">${ticks}${pins}</div>` + TRK.map(tk => `<div class="lane">${S.clips.filter(c => c.track === tk.id).map(c =>
+    `<button class="clip ${fresh.has(c.id) ? "fresh" : ""} ${baySel === c.id ? "sel" : ""}" data-clip="${esc(c.id)}" style="left:${pct(c.start)};width:${pct(c.end - c.start)};--c:${tk.col}" title="${esc(c.label || c.text || "")}">${esc(c.label || c.text || "")}</button>`).join("")}</div>`).join("")
+    + `<div class="ph" id="bayPh"></div><div class="cc" id="bayCc" hidden><span></span></div>`;
+  tl.querySelectorAll("[data-clip]").forEach(b => b.onclick = e => { e.stopPropagation(); baySel = b.dataset.clip; const c = BS.clips.find(x => x.id === baySel); if (c) baySeek(c.start); bayTimeline(); bayInsp(); });
+  bayCursor(); bayPaint(true);
+}
+function bayCursor() { const cc = $("#bayCc"); if (!cc) return; const L = bayL(), on = bayOn() && L && L.t != null && bayUpto == null;
+  cc.hidden = !on; if (!on) return; const i = Math.max(0, TRK.findIndex(t => t.id === L.track));
+  cc.style.left = (100 * Math.min(+L.t || 0, BS.end) / BS.end) + "%"; cc.style.top = (24 + i * 38) + "px"; cc.style.height = "38px";
+  cc.querySelector("span").textContent = "Claude" + (L.step ? " · " + L.step : ""); }
+function bayInsp() { const el = $("#bayInsp"); if (!el) return; const c = BS.clips.find(x => x.id === baySel);
+  if (!c) { const by = TRK.map(t => [t.name, BS.clips.filter(x => x.track === t.id).length]).filter(x => x[1]);
+    const cuts = bayOps().slice(0, BS.n).filter(o => o.kind === "cut").length;
+    el.innerHTML = `<h3>Sequence</h3><div class="kv"><span class="w">Length</span><span>${fmt(BS.end)}</span><span class="w">Cuts</span><span>${cuts}</span>${by.map(([k, v]) => `<span class="w">${k}</span><span>${v} clip${v === 1 ? "" : "s"}</span>`).join("")}</div><p class="w" style="margin:8px 0 0">Tap a clip on the timeline to see what Claude did and why.</p>`; return; }
+  let why = null; bayOps().slice(0, BS.n).forEach(o => { const p = o.patch || {}; if ([...(p.add || []), ...(p.update || [])].some(x => x.id === c.id)) why = o; });
+  el.innerHTML = `<h3>${esc(c.label || c.text || "Clip")}</h3><div class="kv">
+    <span class="w">Track</span><span>${esc((TKC[c.track] || {}).name || c.track)}</span>
+    <span class="w">On timeline</span><span>${fmt(c.start)} to ${fmt(c.end)} (${(c.end - c.start).toFixed(1)} s)</span>
+    ${c.track === "V1" ? `<span class="w">From footage</span><span>${fmt(cin(c))} to ${fmt(cin(c) + c.end - c.start)}</span>` : ""}
+    ${c.text ? `<span class="w">Text</span><span>${esc(c.text)}</span>` : ""}</div>
+    ${why ? `<p style="margin:8px 0 0"><b>Claude:</b> ${esc(why.text || "")}${why.why ? `<br><span class="w">Why: ${esc(why.why)}</span>` : ""}</p>` : ""}
+    <div class="row" style="margin-top:8px"><button class="tb" id="bayAsk">Ask Claude to change this</button><button class="tb" id="bayDesel">Close</button></div>`;
+  $("#bayAsk").onclick = () => { const n = $("#bayNote"); n.value = `${c.label || c.text || "This clip"} (${fmt(c.start)}): `; n.focus(); };
+  $("#bayDesel").onclick = () => { baySel = null; bayTimeline(); bayInsp(); };
+}
+function bayNotesRender() { const el = $("#bayNotes"); if (!el) return; const ns = bayNotes.filter(r => r.kind === "note");
+  el.innerHTML = ns.length ? ns.slice(-12).reverse().map(r => `<div class="nt"><span class="tcs">${r.t != null ? fmt(+r.t) : "·"}</span><span>${esc(r.text)}<br><span class="w">${r.status === "done" ? "Claude did this" : r.status === "working" ? "Claude is on it" : "Waiting for Claude"}${r.at ? " · " + esc(ago(r.at)) : ""}</span></span></div>`).join("")
+    : `<p class="w" style="margin:0">Notes you send land on the timeline as gold pins and show here with what Claude did about them.</p>`; }
+function baySend() { const txt = $("#bayNote").value.trim(); if (!txt) return; if (!db || !pid) { toast(db ? "Open a project first" : "Open this page on claude.ai to send notes"); return; }
+  const t = Math.round(bayT * 10) / 10;
+  queue(() => db.collection("requests").add({ project: pid, kind: "note", t, text: txt, at: new Date().toISOString(), status: "new" }).then(() => { $("#bayNote").value = ""; toast(`Note sent at ${fmt(t)}`); })); }
+function baySrc() { const v = $("#bayVid"); if (!v) return; const s = BS.src || "", em = $("#bayEmpty");
+  em.hidden = !!s; if (!s) em.textContent = "No Tella export in this project yet. Claude adds it when the edit starts.";
+  if (v.dataset.src === s) return; v.dataset.src = s; bayStop(); if (s) v.src = blob(s); else v.removeAttribute("src"); try { v.load(); } catch (e) {} }
+
+// ── playback: plays the source footage through the V1 cuts, with text and graphics drawn on top ──
+function bayPlay() { if (bayPlaying) return bayStop(); if (bayT >= BS.end - .05) baySeek(0); bayPlaying = true; bayCur = null; bayPrevT = bayT; $("#bayPlay").textContent = "Pause"; }
+function bayStop() { bayPlaying = false; const v = $("#bayVid"); if (v && !v.paused) v.pause(); bayAud.forEach(a => { try { a.pause(); } catch (e) {} }); bayAud = []; const b = $("#bayPlay"); if (b) b.textContent = "Play"; }
+function baySeek(t) { bayT = Math.max(0, Math.min(BS.end, +t || 0)); bayPrevT = bayT; bayCur = null; const v = $("#bayVid");
+  if (v && BS.src) { const vs = BS.clips.filter(c => c.track === "V1"), c = vs.find(x => bayT >= x.start && bayT < x.end);
+    try { if (!vs.length) v.currentTime = bayT; else if (c) v.currentTime = cin(c) + bayT - c.start; } catch (e) {} }
+  bayPaint(true); }
+function bayLoop(now) { bayRaf = requestAnimationFrame(bayLoop); const dt = Math.min(.1, (now - (bayLast || now)) / 1000); bayLast = now; if (!BAY) return;
+  const v = $("#bayVid");
+  if (bayPlaying && v) { const vs = BS.clips.filter(c => c.track === "V1");
+    if (!vs.length || !BS.src) { if (BS.src) { if (v.paused) v.play().catch(() => bayStop()); bayT = v.currentTime; } else bayT += dt; if (bayT >= BS.end || v.ended) { bayT = Math.min(bayT, BS.end); bayStop(); } }
+    else { let c = bayCur && vs.find(x => x.id === bayCur);
+      if (c && !v.paused) bayT = c.start + (v.currentTime - cin(c)); else if (!c) bayT += dt;
+      if (!c || bayT < c.start - .05 || bayT >= c.end) { const n = vs.find(x => bayT >= x.start - .02 && bayT < x.end - .02);
+        if (n) { bayCur = n.id; const want = cin(n) + Math.max(0, bayT - n.start); if (Math.abs(v.currentTime - want) > .25) { try { v.currentTime = want; } catch (e) {} } if (v.paused) v.play().catch(() => bayStop()); }
+        else { bayCur = null; if (!v.paused) v.pause(); if (bayT >= BS.end) { bayT = BS.end; bayStop(); } } } } }
+  bayPaint(); }
+function bayPaint(force) { const ph = $("#bayPh"); if (ph) ph.style.left = (100 * bayT / BS.end) + "%";
+  const tc = `${fmt(bayT)} / ${fmt(BS.end)}`, tce = $("#bayTc"); if (tce && tce.textContent !== tc) tce.textContent = tc;
+  const sl = `Send note at ${fmt(bayT)}`, sb = $("#baySend"); if (sb && sb.textContent !== sl) sb.textContent = sl;
+  const vs = BS.clips.filter(c => c.track === "V1"), inV = !vs.length || vs.some(c => bayT >= c.start && bayT < c.end), mon = $("#bayMon"); if (mon) mon.classList.toggle("gap", !inV);
+  const act = BS.clips.filter(c => (c.track === "T1" || c.track === "V2") && bayT >= c.start && bayT < c.end), key = act.map(c => c.id + "|" + (c.text || "") + "|" + (c.label || "")).join("/");
+  if ((key !== bayOvlKey || force) && $("#bayOvl")) { bayOvlKey = key; $("#bayOvl").innerHTML = act.map(c => c.track === "T1" ? `<div class="ot ${c.pos === "center" ? "center" : ""}">${esc(c.text || c.label || "")}</div>`
+    : `<div class="og">${c.image ? `<img alt="${esc(c.label || "")}" src="${esc(blob(c.image))}">` : esc(c.label || "")}</div>`).join(""); }
+  if (bayPlaying) BS.clips.forEach(c => { if (c.audio && bayPrevT < c.start && bayT >= c.start) { try { const a = new Audio(blob(c.audio)); a.volume = c.track === "A2" ? .35 : .8; a.play().catch(() => {}); bayAud.push(a); } catch (e) {} } });
+  bayPrevT = bayT; }
+
+// ── replay: rebuild the timeline one step at a time, the way Claude made it ──
+function bayReplay() { const b = $("#bayReplay");
+  if (bayRep) { clearInterval(bayRep); bayRep = 0; if (b) b.textContent = "Replay the process"; return; }
+  const ops = bayOps(); if (!ops.length) return; bayUpto = 0; b.textContent = "Stop replay"; bayCompute(); bayRender();
+  bayRep = setInterval(() => { bayUpto++; const o = ops[bayUpto - 1];
+    if (bayUpto >= ops.length) { bayUpto = null; clearInterval(bayRep); bayRep = 0; b.textContent = "Replay the process"; }
+    bayCompute(); bayRender(true); if (o && o.t != null) baySeek(+o.t); }, 1100); }
+
+// ── sample session: shows the live view before Claude's first real edit. Runs in this browser only, saves nothing ──
+function bayDemoOps(D, src) { const r = x => Math.round(x * 10) / 10;
+  const seg = [[2.5, r(D * .3)], [r(D * .34), r(D * .62)], [r(D * .66), r(D * .97)]]; let at = 0;
+  const v = seg.map((s, i) => { const c = { id: "v" + (i + 1), track: "V1", start: r(at), end: r(at + s[1] - s[0]), in: s[0], label: ["Hook", "Middle", "Close"][i] }; at += s[1] - s[0]; return c; });
+  const voice = c => ({ id: "a" + c.id, track: "A1", start: c.start, end: c.end, label: "Voice" }), E = v[2].end, t1 = Math.min(4, v[0].end);
+  return [
+    { kind: "look", t: 0, track: "V1", text: "Opened the Tella export and read the script", why: "I watch the rough cut first so every change serves the story.", patch: { source: src, duration: D, add: [{ id: "raw", track: "V1", start: 0, end: D, in: 0, label: "Tella export" }, { id: "araw", track: "A1", start: 0, end: D, label: "Voice" }] } },
+    { kind: "think", t: 0, track: "V1", text: `The first ${seg[0][0]} s is warm-up before the first real line.`, why: "People decide in the first few seconds, so the video should open on the point." },
+    { kind: "cut", t: 0, track: "V1", text: "Trimmed the slow open left in the rough cut. The video now starts on the hook.", why: "Opens on the point, not the warm-up.", patch: { remove: ["raw", "araw"], add: [v[0], voice(v[0])] } },
+    { kind: "cut", t: v[1].start, track: "V1", text: `Removed a ${r(seg[1][0] - seg[0][1])} s pause and kept the middle section`, why: "Dead air between ideas makes people click away.", patch: { add: [v[1], voice(v[1])] } },
+    { kind: "cut", t: v[2].start, track: "V1", text: "Dropped a repeated line and kept the close", why: "It said the same thing twice.", patch: { add: [v[2], voice(v[2])] } },
+    { kind: "add", t: .3, track: "T1", text: "Big hook title over the first line", why: "Gives sound-off viewers the point right away.", patch: { add: [{ id: "t1", track: "T1", start: .3, end: t1, text: "Sample hook title", label: "Hook title", pos: "center" }] } },
+    { kind: "add", t: r(v[1].start + .4), track: "T1", text: "Caption on the key line in the middle", why: "Marks the line that matters most.", patch: { add: [{ id: "t2", track: "T1", start: r(v[1].start + .4), end: r(Math.min(v[1].end, v[1].start + 4)), text: "Sample key-line caption", label: "Key line" }] } },
+    { kind: "add", t: r(v[2].start + .5), track: "V2", text: "Proof card where the result is mentioned", why: "Showing proof lands harder than saying it.", patch: { add: [{ id: "g1", track: "V2", start: r(v[2].start + .5), end: r(Math.min(E, v[2].start + 5)), label: "Proof card (sample)" }] } },
+    { kind: "add", t: 0, track: "A2", text: "Low music bed under the whole video", why: "Keeps energy up without fighting the voice.", patch: { add: [{ id: "m1", track: "A2", start: 0, end: E, label: "Music bed (low)" }] } },
+    { kind: "add", t: v[1].start, track: "A3", text: "Whoosh on each cut", why: "Makes the jumps feel on purpose.", patch: { add: [1, 2].map(i => ({ id: "s" + i, track: "A3", start: r(Math.max(0, v[i].start - .3)), end: r(v[i].start + .5), label: "Whoosh" })) } },
+    { kind: "trim", t: .3, track: "T1", text: "Hook title now leaves 1 s earlier", why: "It was still up when the next sentence started.", patch: { update: [{ id: "t1", end: r(Math.max(1.5, t1 - 1)) }] } },
+    { kind: "render", t: E, track: "V1", text: "Rendering a preview of this cut" },
+    { kind: "done", t: 0, track: "V1", text: "First cut ready. Press Play, then send notes where you want changes." } ];
+}
+async function bayStartDemo() { if (bayDemo) return; const src = proj && (proj.source || proj.preview) || null; let D = 60;
+  bayDemo = { ops: [], live: { state: "working", step: "Opening the footage", t: 0, track: "V1" }, timer: 0 }; bayUpto = null; baySel = null; bayStop(); bayT = 0;
+  if (src) { const v = $("#bayVid"); if (v.dataset.src !== src) { v.dataset.src = src; v.src = blob(src); }
+    D = await new Promise(res => { if (isFinite(v.duration) && v.duration > 0) return res(v.duration); const to = setTimeout(() => res(60), 6000); v.addEventListener("loadedmetadata", () => { clearTimeout(to); res(v.duration || 60); }, { once: true }); }); }
+  if (!bayDemo) return; const all = bayDemoOps(Math.max(12, D), src); let i = 0; bayCompute(); bayRender();
+  bayDemo.timer = setInterval(() => { if (!bayDemo) return; const o = all[i++];
+    if (!o) { clearInterval(bayDemo.timer); bayDemo.live = { state: "idle" }; bayStatus(); bayFeed(); return; }
+    o.at = new Date().toISOString(); o.n = i; bayDemo.ops.push(o); bayDemo.live = { state: o.kind === "render" ? "rendering" : o.kind === "done" ? "idle" : "working", step: o.text, t: o.t ?? 0, track: o.track || "V1" };
+    bayCompute(); bayRender(true); if (o.t != null && !bayPlaying) baySeek(o.t); }, 1800); }
+function bayEndDemo() { if (!bayDemo) return; clearInterval(bayDemo.timer); bayDemo = null; if (bayRep) bayReplay(); bayUpto = null; baySel = null; bayStop(); bayT = 0; bayCompute(); bayRender(); }
+setInterval(() => { if (BAY) bayStatus(); }, 20000);
+
+// ═════════ graphics library: built-in graphics per video style, plus your own uploads (db: library/<id>) ═════════
+const GSTYLES = [
+  { id: "premium", name: "Clean Premium", img: null, desc: "Warm off-white, heavy sans, soft shadows, gold on one word.", best: "Coaching and consulting offers, VSLs, anything that should feel calm and expensive." },
+  { id: "cinematic", name: "Engine Cinematic", img: null, desc: "Warm near-black with glowing gold line-work and lit cards.", best: "Story-driven long-form, case studies, brand films." },
+  { id: "iso", name: "3D Isometric", img: null, desc: "Small isometric boards with people and data.", best: "Explaining systems, funnels and processes." },
+  { id: "glass", name: "Glass UI", img: null, desc: "Navy with frosted, app-style cards.", best: "AI, tech and software topics, product demos." },
+  { id: "whiteboard", name: "Whiteboard", img: null, desc: "Black marker on white, hand-drawn boxes, one red accent.", best: "Teaching a framework step by step." },
+  { id: "sketch", name: "Sketchnote", img: null, desc: "Cream paper, chunky outlines and orange highlighter.", best: "Friendly explainers and list videos." } ];
+const GTYPES = [
+  { id: "title", name: "Title card", use: "Opens the video or a new part." }, { id: "lower", name: "Lower third", use: "Names the speaker or a guest." },
+  { id: "proof", name: "Proof card", use: "Pops a result screenshot in beside you." }, { id: "stat", name: "Big number", use: "Lands one key figure." },
+  { id: "quote", name: "Quote card", use: "Pulls out a line worth remembering." }, { id: "caption", name: "Key-word caption", use: "Captions with one word in the accent colour." },
+  { id: "steps", name: "Step list", use: "Shows a process or framework." }, { id: "compare", name: "Before and after", use: "Contrasts two options or outcomes." },
+  { id: "cta", name: "End card", use: "Closes on the call to action." } ];
+const SIL = (pos) => `<svg class="sil" style="${pos}" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="34" r="17"/><path d="M12 100c4-27 21-39 38-39s34 12 38 39z"/></svg>`;
+function gmock(type) {
+  const c = "display:grid;place-content:center;text-align:center;inset:0;padding:7cqw";
+  switch (type) {
+    case "title": return `<div class="x" style="${c}"><div style="font-size:2.6cqw;opacity:.7">Part 1</div><div class="hv" style="font-size:6.6cqw;margin-top:1.2cqw">How we turn video into <span class="ac">booked calls</span></div></div>`;
+    case "lower": return `${SIL("right:12%")}<div class="x crd" style="left:5cqw;bottom:7cqw;padding:2cqw 3.2cqw"><div class="hv" style="font-size:3.8cqw">Your name</div><div style="font-size:2.3cqw;opacity:.8;margin-top:.4cqw">Founder, <span class="ac">Engine Social</span></div></div>`;
+    case "proof": return `${SIL("left:6%")}<div class="x crd" style="right:6cqw;top:11cqw;width:44cqw;padding:2.6cqw"><div class="hv" style="font-size:3cqw">Client result</div><div class="bar" style="width:90%"></div><div class="bar" style="width:70%"></div><div style="margin-top:1.6cqw;padding:1cqw 1.4cqw;border-radius:1cqw;border:max(1px,.25cqw) solid var(--ac);font-size:2.6cqw" class="ac hv">Revenue screenshot here</div><div class="bar" style="width:55%"></div></div>`;
+    case "stat": return `<div class="x" style="${c}"><div class="hv ac" style="font-size:17cqw;line-height:1">5–20</div><div style="font-size:3.8cqw;margin-top:1cqw">booked calls</div></div>`;
+    case "quote": return `<div class="x" style="${c}"><div class="crd" style="padding:4cqw 5cqw;max-width:74cqw;text-align:left"><div class="ac hv" style="font-size:11cqw;line-height:.6;height:5cqw">“</div><div class="hv" style="font-size:4.4cqw">Content is the cheapest salesperson you will ever hire.</div></div></div>`;
+    case "caption": return `${SIL("left:32%;width:36%")}<div class="x hv" style="left:6cqw;right:6cqw;bottom:8cqw;text-align:center;font-size:5.8cqw">You're using AI <span class="ac" style="font-size:1.2em">wrong</span></div>`;
+    case "steps": return `<div class="x" style="inset:0;padding:6cqw 7cqw;display:grid;grid-template-columns:1fr 1.3fr;gap:4cqw;align-items:center"><div class="hv" style="font-size:6cqw">The <span class="ac">3-step</span> system</div><div style="display:grid;gap:2cqw">${["Record once", "We edit and post", "Calls get booked"].map((s, i) => `<div class="crd" style="display:flex;gap:2cqw;align-items:center;padding:1.8cqw 2.2cqw;font-size:3cqw"><span class="num">${i + 1}</span><span class="hv">${s}</span></div>`).join("")}</div></div>`;
+    case "compare": return `<div class="x" style="inset:0;padding:7cqw;display:grid;grid-template-columns:1fr 1fr;gap:4cqw">${[["Before", "Posting with no plan", .55], ["After", "Every video books calls", 1]].map(([h, t, o], i) => `<div class="crd" style="padding:3cqw;opacity:${o};display:grid;align-content:center;gap:1.4cqw${i ? ";border-color:var(--ac)" : ""}"><div class="hv ${i ? "ac" : ""}" style="font-size:4.4cqw">${h}</div><div style="font-size:3cqw">${t}</div></div>`).join("")}</div>`;
+    case "cta": return `<div class="x" style="${c}"><div class="hv" style="font-size:5.6cqw">Want this for your channel?</div><div style="margin-top:3cqw"><span class="btn" style="font-size:3.4cqw">Book a call</span></div></div>`;
+  } return ""; }
+let libStyle = (() => { try { return localStorage.getItem("ese-lib-style") || ""; } catch (e) { return ""; } })(), libCustom = [], libModal = null;
+const gpicks = () => new Set(((prep.graphics || {}).picks) || []);
+function libCard(st, t, picks) { const k = st.id + ":" + t.id, on = picks.has(k);
+  return `<div class="gcard ${on ? "on" : ""}" data-q="${esc((t.name + " " + t.use + " " + st.name).toLowerCase())}"><button class="gopen" data-lopen="${k}" aria-label="Preview ${t.name}, ${st.name}"><div class="gm s-${st.id}">${gmock(t.id)}</div></button>
+    <div class="bh"><b>${t.name}</b><button class="tb sm ${on ? "gold" : ""}" data-lpick="${k}" aria-pressed="${on}" ${pid ? "" : "disabled"}>${on ? "Picked" : "Use"}</button></div><span class="w">${t.use}</span></div>`; }
+function libCustomCard(c, picks) { const k = "custom:" + c.id, on = picks.has(k), img = /^image\//.test(c.type || "");
+  return `<div class="gcard ${on ? "on" : ""}" data-q="${esc(String(c.name).toLowerCase())}">${img ? `<button class="gopen" data-lopen="${esc(k)}" aria-label="Preview ${esc(c.name)}"><img class="cimg" alt="" src="${esc(blob(c.asset))}" loading="lazy"></button>` : `<video class="cimg" controls playsinline preload="none" src="${esc(blob(c.asset))}"></video>`}
+    <div class="bh"><b>${esc(c.name)}</b><button class="tb sm ${on ? "gold" : ""}" data-lpick="${esc(k)}" aria-pressed="${on}" ${pid ? "" : "disabled"}>${on ? "Picked" : "Use"}</button></div>
+    <span class="w">Your upload</span><div class="row"><button class="tb sm" data-ldel="${esc(c.id)}">Remove</button></div></div>`; }
+function libGraphics() { const g = prep.graphics || {}, st = GSTYLES.find(s => s.id === libStyle) || GSTYLES.find(s => s.id === g.style) || GSTYLES[0], picks = gpicks();
+  const cur = GSTYLES.find(s => s.id === g.style), mine = libCustom.filter(c => (!c.kind || c.kind === "graphic") && c.style === st.id);
+  return `<div class="lib-chips" role="toolbar" aria-label="Video style">${GSTYLES.map(s => `<button class="chip2" data-lstyle="${s.id}" aria-pressed="${s.id === st.id}">${s.name}${g.style === s.id ? " ✓" : ""}</button>`).join("")}</div>
+    <div class="lib-head">${st.img ? `<img alt="${st.name} reference still" src="${esc(blob(st.img))}">` : `<div class="gm s-${st.id}">${gmock("title")}</div>`}
+      <div><h3>${st.name}</h3><p class="w">${st.desc}</p><p class="w"><b style="color:var(--tx)">Best for:</b> ${st.best}</p>
+      <div class="row" style="margin-top:10px"><button class="tb ${g.style === st.id ? "" : "gold"}" id="libUseStyle" ${pid && g.style !== st.id ? "" : "disabled"}>${g.style === st.id ? "This video's style" : "Use this style for this video"}</button></div></div></div>
+    <div class="lib-grid">${GTYPES.map(t => libCard(st, t, picks)).join("")}${mine.map(c => libCustomCard(c, picks)).join("")}</div>
+    <div class="row">${assetsApi && db ? `<label class="tb" for="libUp">Add your own ${st.name} graphic</label><input type="file" id="libUp" hidden accept="image/*,video/*">` : ""}<span class="w">Mock-ups use sample text. Claude rebuilds the ones you pick with your real lines.</span></div>`; }
+function libTogglePick(k) { if (!pid) return; prep.graphics = prep.graphics || {}; const p = gpicks(); p.has(k) ? p.delete(k) : p.add(k); prep.graphics.picks = [...p];
+  if (!prep.graphics.style && !k.startsWith("custom:")) prep.graphics.style = k.split(":")[0];
+  savePrep(p.has(k) ? "Added to this video" : "Removed from this video"); }
+function libOpen(k) { libModal = k; libModalRender(); }
+function libModalRender() { let m = $("#libModal"); if (!libModal) { if (m) m.hidden = true; return; }
+  if (!m) { m = document.createElement("div"); m.id = "libModal"; m.className = "lmodal"; $("#hub").appendChild(m);
+    m.onclick = e => { if (e.target === m || e.target.closest("[data-lclose]")) { libModal = null; libModalRender(); } else if (e.target.closest("[data-mpick]")) { libTogglePick(libModal); libModalRender(); renderView(); } }; }
+  const [sid, tid] = libModal.split(":"), on = gpicks().has(libModal), cu = sid === "custom" ? libCustom.find(c => c.id === tid) : null, st = GSTYLES.find(s => s.id === sid), t = GTYPES.find(x => x.id === tid);
+  m.hidden = false; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true");
+  m.innerHTML = `<div class="glass lbox">${cu ? `<img alt="" src="${esc(blob(cu.asset))}" style="width:100%;border-radius:12px">` : `<div class="gm s-${sid}">${gmock(tid)}</div>`}
+    <div class="bh"><div><h3>${cu ? esc(cu.name) : t.name}</h3><span class="w">${cu ? "Your upload" : st.name + " · " + t.use}</span></div>
+    <div class="row"><button class="tb ${on ? "gold" : ""}" data-mpick ${pid ? "" : "disabled"}>${on ? "Picked for this video" : "Use in this video"}</button><button class="tb" data-lclose>Close</button></div></div></div>`;
+  const cl = m.querySelector("[data-lclose]"); if (cl) cl.focus(); }
+document.addEventListener("keydown", e => { if (e.key === "Escape" && libModal) { libModal = null; libModalRender(); } });
+function libWire(el) {
+  el.querySelectorAll("[data-lstyle]").forEach(b => b.onclick = () => { libStyle = b.dataset.lstyle; try { localStorage.setItem("ese-lib-style", libStyle); } catch (e) {} renderView(); });
+  el.querySelectorAll("[data-lpick]").forEach(b => b.onclick = () => { libTogglePick(b.dataset.lpick); renderView(); });
+  el.querySelectorAll("[data-lopen]").forEach(b => b.onclick = () => libOpen(b.dataset.lopen));
+  const us = el.querySelector("#libUseStyle"); if (us) us.onclick = () => { const st = GSTYLES.find(s => s.id === (libStyle || "premium")) || GSTYLES[0]; prep.graphics = prep.graphics || {}; prep.graphics.style = st.id; savePrep(`${st.name} is this video's style`); renderView(); };
+  el.querySelectorAll("[data-ldel]").forEach(b => b.onclick = () => { const c = libCustom.find(x => x.id === b.dataset.ldel); if (!c || !db) return;
+    queue(() => db.doc("library/" + c.id).delete().then(() => toast("Removed from the library"))); if (assetsApi) assetsApi.delete(c.asset).catch(() => {}); });
+  const up = el.querySelector("#libUp"); if (up) up.onchange = async () => { const f = up.files[0]; up.value = ""; if (!f) return; if (f.size > 20 * 1024 * 1024) { toast(`${f.name} is over 20 MB`); return; }
+    const st = GSTYLES.find(s => s.id === libStyle) || GSTYLES[0]; toast(`Uploading ${f.name}…`);
+    try { const r = await assetsApi.upload(f); await queue(() => db.collection("library").add({ style: st.id, name: f.name.replace(/\.[^.]+$/, ""), asset: r.id, type: r.contentType || f.type, at: new Date().toISOString() })); toast(`Added to ${st.name}`); }
+    catch (e) { toast(e && e.message ? e.message : "Upload failed"); } };
+}
+
+// ═════════ music + sound-effect libraries: built-in sketch previews made live with Web Audio, plus your own uploads ═════════
+const MCATS = [
+  { id: "uplift", name: "Uplifting", note: "Positive, forward motion. Wins, results, intros." },
+  { id: "cine", name: "Cinematic build", note: "Big, slow swell. Stories and turning points." },
+  { id: "lofi", name: "Lo-fi chill", note: "Laid-back bed under talking." },
+  { id: "tech", name: "Tech and AI", note: "Clean pulses. Software, AI, systems." },
+  { id: "hype", name: "High energy", note: "Punchy. Hooks, montages, fast cuts." },
+  { id: "emo", name: "Emotional", note: "Soft and sincere. Founder story, client wins." },
+  { id: "tense", name: "Tension", note: "Problem, stakes, 'here's the mistake'." },
+  { id: "amb", name: "Ambient bed", note: "Barely there. Talking-head sections." } ];
+const MUSIC = [
+  ["uplift", "Morning Launch", 118, 60, [[0, "M"], [7, "M"], [9, "m"], [5, "M"]], { pad: "sawtooth", drums: "four", arp: 1, bass: 1 }],
+  ["uplift", "Good News", 104, 62, [[0, "M"], [5, "M"], [9, "m"], [7, "M"]], { pad: "triangle", drums: "pop", arp: 1, bass: 1 }],
+  ["cine", "Wide Shot", 72, 50, [[0, "m"], [8, "M"], [3, "M"], [10, "M"]], { pad: "sawtooth", drums: "boom", swell: 1, bass: 1 }],
+  ["cine", "The Turn", 80, 53, [[0, "m"], [5, "m"], [8, "M"], [7, "M"]], { pad: "sawtooth", drums: "half", swell: 1, bass: 1 }],
+  ["lofi", "Desk Plant", 82, 57, [[0, "M7"], [5, "M7"], [2, "m7"], [7, "M"]], { pad: "triangle", drums: "lofi", bass: 1, soft: 1 }],
+  ["lofi", "Late Edit", 76, 55, [[0, "m7"], [5, "m7"], [10, "M7"], [3, "M7"]], { pad: "sine", drums: "lofi", bass: 1, soft: 1 }],
+  ["tech", "Pipeline", 112, 57, [[0, "m"], [0, "m"], [8, "M"], [10, "M"]], { pad: "square", drums: "four", arp: 2, bass: 1 }],
+  ["tech", "Neural", 96, 54, [[0, "m"], [3, "M"], [10, "M"], [5, "m"]], { pad: "sine", drums: "half", arp: 2, bass: 1 }],
+  ["hype", "Full Send", 140, 57, [[0, "m"], [8, "M"], [10, "M"], [7, "M"]], { pad: "sawtooth", drums: "trap", arp: 1, bass: 2 }],
+  ["hype", "Hook", 128, 55, [[0, "m"], [10, "M"], [8, "M"], [10, "M"]], { pad: "sawtooth", drums: "four", arp: 1, bass: 2 }],
+  ["emo", "First Client", 70, 60, [[0, "M"], [9, "m"], [5, "M"], [7, "M"]], { pad: "sine", drums: "none", arp: 3, soft: 1 }],
+  ["emo", "Why We Started", 66, 57, [[0, "m"], [8, "M"], [3, "M"], [7, "M"]], { pad: "triangle", drums: "none", arp: 3, soft: 1 }],
+  ["tense", "The Mistake", 90, 50, [[0, "m"], [1, "M"], [0, "m"], [1, "M"]], { pad: "sawtooth", drums: "pulse", bass: 1 }],
+  ["tense", "Clock Running", 100, 52, [[0, "m"], [0, "m"], [6, "d"], [7, "M"]], { pad: "square", drums: "pulse", arp: 2, bass: 1 }],
+  ["amb", "Still Room", 60, 60, [[0, "M7"], [5, "M7"]], { pad: "sine", drums: "none", soft: 1 }],
+  ["amb", "Night Drive", 64, 55, [[0, "m7"], [10, "M7"]], { pad: "triangle", drums: "none", soft: 1 }]
+].map(([cat, name, bpm, root, prog, o], i) => Object.assign({ id: "m" + i, cat, name, bpm, root, prog }, o));
+const SCATS = [
+  { id: "trans", name: "Transitions", note: "Between sections and cuts." }, { id: "pop", name: "Pops and clicks", note: "Text and graphics landing." },
+  { id: "hit", name: "Hits and impacts", note: "Big moments, reveals, numbers." }, { id: "rise", name: "Risers", note: "Building into a reveal." },
+  { id: "ui", name: "Typing and UI", note: "Screens, apps, notes." }, { id: "notif", name: "Notifications", note: "Messages, sales, bookings." },
+  { id: "glitch", name: "Glitch and tech", note: "AI, errors, digital moments." }, { id: "funny", name: "Comedy", note: "Light moments, wrong answers." } ];
+const SFX = [
+  ["trans", "Whoosh", "whoosh"], ["trans", "Fast swish", "swish"], ["trans", "Reverse whoosh", "rwhoosh"], ["trans", "Swipe", "swipe"],
+  ["pop", "Pop", "pop"], ["pop", "Bubble pop", "bubble"], ["pop", "Click", "click"], ["pop", "Soft tick", "tick"],
+  ["hit", "Boom", "boom"], ["hit", "Punch hit", "punch"], ["hit", "Bass drop", "drop"], ["hit", "Cinematic hit", "cinehit"],
+  ["rise", "Noise riser", "riser"], ["rise", "Tone riser", "triser"], ["rise", "Suck back", "suck"],
+  ["ui", "Typing", "typing"], ["ui", "Camera shutter", "shutter"], ["ui", "Toggle", "toggle"],
+  ["notif", "Ding", "ding"], ["notif", "Message", "msg"], ["notif", "Sale chime", "cash"], ["notif", "Success", "success"],
+  ["glitch", "Glitch", "glitch"], ["glitch", "Data blips", "blips"], ["glitch", "Power down", "pdown"],
+  ["funny", "Error buzz", "buzz"], ["funny", "Record scratch", "scratch"], ["funny", "Boing", "boing"]
+].map(([cat, name, fx], i) => ({ id: "s" + i, cat, name, fx }));
+let AC = null, NB = null, playing = null;
+function ac() { if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); NB = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate); const d = NB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } if (AC.state === "suspended") AC.resume(); return AC; }
+const mf = m => 440 * Math.pow(2, (m - 69) / 12);
+function tone(out, t, f, dur, o = {}) { const a = AC, osc = a.createOscillator(), g = a.createGain(), v = o.vol == null ? .2 : o.vol, at = o.at || .005, rl = o.rl || dur * .8;
+  osc.type = o.type || "sine"; osc.frequency.setValueAtTime(f, t); if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, t + (o.glide || dur));
+  if (o.det) osc.detune.value = o.det; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + at); g.gain.setTargetAtTime(0.0001, t + Math.max(at, dur - rl), rl / 4);
+  let n = osc; if (o.lp) { const fl = a.createBiquadFilter(); fl.type = "lowpass"; fl.frequency.value = o.lp; osc.connect(fl); n = fl; } n.connect(g); g.connect(out); osc.start(t); osc.stop(t + dur + rl + .1); }
+function noise(out, t, dur, o = {}) { const a = AC, s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), v = o.vol == null ? .2 : o.vol;
+  s.buffer = NB; s.loop = true; f.type = o.ft || "bandpass"; f.Q.value = o.q || 1; f.frequency.setValueAtTime(o.f0 || 1000, t); if (o.f1) f.frequency.exponentialRampToValueAtTime(o.f1, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + (o.at || .005)); if (o.hold) g.gain.setValueAtTime(v, t + dur * o.hold); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random()); s.stop(t + dur + .05); }
+const kick = (o, t, v = .9) => tone(o, t, 150, .35, { to: 42, glide: .12, vol: v, rl: .25 });
+const snare = (o, t, v = .35) => { noise(o, t, .18, { ft: "highpass", f0: 1500, vol: v }); tone(o, t, 190, .08, { vol: v * .5, type: "triangle" }); };
+const hat = (o, t, v = .12) => noise(o, t, .045, { ft: "highpass", f0: 7500, vol: v });
+const CH = { M: [0, 4, 7], m: [0, 3, 7], M7: [0, 4, 7, 11], m7: [0, 3, 7, 10], d: [0, 3, 6] };
+function playMusic(out, t0, tr) { const b = 60 / tr.bpm, bar = b * 4, bars = Math.max(4, Math.min(8, Math.round(16 / bar))), pv = tr.soft ? .045 : .06;
+  for (let i = 0; i < bars; i++) { const [off, q] = tr.prog[i % tr.prog.length], t = t0 + i * bar, root = tr.root + off, ns = CH[q];
+    const sw = tr.swell ? Math.min(1, .35 + i / bars) : 1;
+    ns.forEach(n => [-7, 7].forEach(d => tone(out, t, mf(root + n), bar, { type: tr.pad, vol: pv * sw / ns.length * 2, at: tr.swell ? bar * .6 : .25, rl: .5, det: d, lp: tr.soft ? 1100 : 2200 })));
+    if (tr.bass) for (let k = 0; k < 4; k++) if (tr.bass === 2 || k % 2 === 0) tone(out, t + k * b, mf(root - 12), b * .9, { type: "sawtooth", vol: .16, lp: 380, rl: .1 });
+    if (tr.arp) { const step = tr.arp === 3 ? b : b / 2, cnt = Math.round(bar / step); for (let k = 0; k < cnt; k++) tone(out, t + k * step, mf(root + 12 + ns[k % ns.length] + (tr.arp === 3 ? 12 * (k % 2) : 0)), step * (tr.arp === 3 ? 1.6 : .7), { type: tr.arp === 2 ? "square" : "triangle", vol: tr.arp === 2 ? .035 : .06, lp: 3500, rl: .15 }); }
+    for (let s = 0; s < 16; s++) { const st = t + s * b / 4, d = tr.drums;
+      if (d === "four") { if (s % 4 === 0) kick(out, st); if (s % 8 === 4) snare(out, st); if (s % 2 === 0) hat(out, st + (s % 4 === 2 ? 0 : 0)); }
+      if (d === "pop") { if (s === 0 || s === 10) kick(out, st); if (s % 8 === 4) snare(out, st, .28); if (s % 2 === 0) hat(out, st, .08); }
+      if (d === "boom") { if (s === 0) { kick(out, st, 1); noise(out, st, 1.2, { ft: "lowpass", f0: 400, vol: .25 }); } }
+      if (d === "half") { if (s === 0 || s === 6) kick(out, st); if (s === 8) snare(out, st, .3); if (s % 4 === 2) hat(out, st, .07); }
+      if (d === "lofi") { if (s === 0 || s === 7 || s === 10) kick(out, st + .02, .6); if (s % 8 === 4) snare(out, st + .03, .18); if (s % 2 === 0) hat(out, st + (s % 4 ? .04 : 0), .05); }
+      if (d === "trap") { if (s === 0 || s === 11) kick(out, st, 1); if (s === 8) snare(out, st, .4); hat(out, st, s % 4 === 0 ? .1 : .05); if (s >= 12 && i % 2) hat(out, st + b / 8, .05); }
+      if (d === "pulse") { if (s % 4 === 0) tone(out, st, 55, .25, { vol: .35, to: 40 }); if (s % 4 === 2) hat(out, st, .04); } } }
+  if (tr.soft) noise(out, t0, bars * bar, { ft: "lowpass", f0: 2500, vol: .012, hold: .95 });
+  return bars * bar; }
+function playFx(o, t, k) { const n = noise, s = tone;
+  switch (k) {
+    case "whoosh": n(o, t, .7, { f0: 300, f1: 3000, q: 2, vol: .5, at: .3 }); return .8;
+    case "swish": n(o, t, .25, { f0: 1500, f1: 6000, q: 3, vol: .5, at: .08 }); return .3;
+    case "rwhoosh": n(o, t, .8, { f0: 4000, f1: 400, q: 2, vol: .5, at: .7 }); return .9;
+    case "swipe": n(o, t, .18, { f0: 2500, f1: 900, q: 4, vol: .45, at: .03 }); return .25;
+    case "pop": s(o, t, .1, 900, { to: 220, glide: .06, vol: .6 }); return .2;
+    case "bubble": s(o, t, .12, 400, { to: 1400, glide: .08, vol: .45 }); return .2;
+    case "click": n(o, t, .03, { ft: "highpass", f0: 3000, vol: .6 }); s(o, t, 1800, .02, { vol: .2 }); return .1;
+    case "tick": s(o, t, 2600, .03, { vol: .25 }); return .1;
+    case "boom": kick(o, t, 1); s(o, t, 70, 1.5, { to: 30, vol: .8, rl: 1.2 }); n(o, t, 1.2, { ft: "lowpass", f0: 600, f1: 80, vol: .4 }); return 1.6;
+    case "punch": s(o, t, 180, .25, { to: 50, vol: .9 }); n(o, t, .12, { ft: "lowpass", f0: 3000, vol: .5 }); return .4;
+    case "drop": s(o, t, 120, 1.6, { to: 30, glide: 1.4, vol: .8, type: "sine", rl: .4 }); return 1.7;
+    case "cinehit": kick(o, t, 1); [36, 43, 48].forEach(m => s(o, t, mf(m), 2.2, { type: "sawtooth", vol: .1, lp: 900, rl: 2 })); n(o, t, 2, { ft: "lowpass", f0: 1500, f1: 100, vol: .3 }); return 2.3;
+    case "riser": n(o, t, 2.4, { f0: 300, f1: 9000, q: 3, vol: .45, at: 2.3 }); return 2.5;
+    case "triser": s(o, t, 2.4, 110, { to: 880, glide: 2.4, type: "sawtooth", vol: .15, lp: 2500, at: 2, rl: .1 }); return 2.6;
+    case "suck": n(o, t, 1, { f0: 6000, f1: 200, q: 2, vol: .45, at: .9 }); return 1.1;
+    case "typing": for (let i = 0; i < 14; i++) { const tt = t + i * .085 + Math.random() * .04; n(o, tt, .025, { ft: "bandpass", f0: 2500 + Math.random() * 1500, q: 2, vol: .5 }); } return 1.4;
+    case "shutter": n(o, t, .04, { ft: "highpass", f0: 2000, vol: .6 }); n(o, t + .09, .06, { ft: "highpass", f0: 1500, vol: .5 }); return .3;
+    case "toggle": s(o, t, 1200, .04, { vol: .3, type: "square", lp: 3000 }); s(o, t + .06, 1600, .04, { vol: .3, type: "square", lp: 3000 }); return .2;
+    case "ding": [0, 12, 19].forEach((m, i) => s(o, t, mf(84 + m), 1.4, { vol: .18 / (i + 1), rl: 1.2 })); return 1.5;
+    case "msg": s(o, t, mf(79), .15, { vol: .3 }); s(o, t + .12, mf(84), .3, { vol: .3, rl: .25 }); return .6;
+    case "cash": n(o, t, .06, { ft: "highpass", f0: 4000, vol: .4 }); [88, 91, 96].forEach((m, i) => s(o, t + .05 + i * .07, mf(m), .9, { vol: .15, rl: .8 })); return 1.2;
+    case "success": [72, 76, 79, 84].forEach((m, i) => s(o, t + i * .09, mf(m), .5, { vol: .2, type: "triangle", rl: .4 })); return 1;
+    case "glitch": for (let i = 0; i < 9; i++) { const tt = t + i * .05; Math.random() > .5 ? s(o, tt, 100 + Math.random() * 2000, .04, { type: "square", vol: .15 }) : n(o, tt, .04, { ft: "bandpass", f0: 500 + Math.random() * 5000, vol: .5 }); } return .6;
+    case "blips": for (let i = 0; i < 8; i++) s(o, t + i * .07, 1000 + Math.random() * 2500, .04, { type: "square", vol: .1, lp: 5000 }); return .7;
+    case "pdown": s(o, t, 900, 1.2, { to: 40, glide: 1.1, type: "sawtooth", vol: .18, lp: 2000, rl: .2 }); return 1.3;
+    case "buzz": s(o, t, 110, .5, { type: "sawtooth", vol: .2, lp: 1500, rl: .05 }); s(o, t, 116, .5, { type: "square", vol: .1, lp: 1500, rl: .05 }); return .6;
+    case "scratch": n(o, t, .18, { f0: 800, f1: 3500, q: 6, vol: .6 }); n(o, t + .2, .25, { f0: 3000, f1: 400, q: 6, vol: .6 }); return .5;
+    case "boing": s(o, t, 180, .7, { to: 600, glide: .12, vol: .35, type: "triangle" }); s(o, t + .12, 600, .5, { to: 300, vol: .2, type: "triangle" }); return .8; }
+  return .5; }
+function stopAudio() { if (!playing) return; const p = playing; playing = null; clearTimeout(p.timer); try { p.out.gain.setTargetAtTime(0, AC.currentTime, .03); setTimeout(() => p.out.disconnect(), 250); } catch (e) {} syncPlayBtns(); }
+function playItem(id) { if (playing && playing.id === id) { stopAudio(); return; } stopAudio(); let a; try { a = ac(); } catch (e) { toast("Sound can't play in this browser"); return; }
+  const out = a.createGain(), comp = a.createDynamicsCompressor(); out.gain.value = .9; out.connect(comp); comp.connect(a.destination); const t = a.currentTime + .05;
+  const tr = MUSIC.find(m => m.id === id), fx = SFX.find(x => x.id === id), dur = tr ? playMusic(out, t, tr) : playFx(out, t, fx.fx);
+  playing = { id, out, timer: setTimeout(() => { if (playing && playing.id === id) stopAudio(); }, (dur + .6) * 1000) }; syncPlayBtns(); }
+function syncPlayBtns() { document.querySelectorAll("[data-lplay]").forEach(b => { const on = playing && playing.id === b.dataset.lplay; b.setAttribute("aria-pressed", on); b.textContent = on ? "■" : "▶"; b.setAttribute("aria-label", (on ? "Stop " : "Play ") + b.dataset.lname); }); }
+
+let libTab = (() => { try { return localStorage.getItem("ese-lib-tab") || "graphics"; } catch (e) { return "graphics"; } })(), libCat = { music: "all", sfx: "all" }, libQ = "";
+const LTABS = [["graphics", "Graphics"], ["music", "Music"], ["sfx", "Sound effects"]];
+const picksOf = k => new Set(((prep[k] || {}).picks) || []);
+function audioCard(kind, it, cats, picks) { const c = cats.find(x => x.id === it.cat), on = picks.has(it.id), q = (it.name + " " + c.name + " " + (it.bpm ? it.bpm + " bpm" : "")).toLowerCase();
+  const bars = Array.from({ length: 18 }, (_, i) => 20 + Math.round(70 * Math.abs(Math.sin((i + 1) * (it.id.length + it.name.length) * .37)))).map(h => `<i style="height:${h}%"></i>`).join("");
+  return `<div class="acard ${on ? "on" : ""}" data-q="${esc(q)}"><button class="pbtn" data-lplay="${it.id}" data-lname="${esc(it.name)}" aria-label="Play ${esc(it.name)}" aria-pressed="false">▶</button>
+    <div class="ainfo"><b>${esc(it.name)}</b><span class="w">${c.name}${it.bpm ? ` · ${it.bpm} bpm` : ""}</span><div class="wave" aria-hidden="true">${bars}</div></div>
+    <button class="tb sm ${on ? "gold" : ""}" data-apick="${kind}:${it.id}" aria-pressed="${on}" ${pid ? "" : "disabled"}>${on ? "Picked" : "Use"}</button></div>`; }
+function audioCustomCard(kind, c, cats, picks) { const k = "custom:" + c.id, on = picks.has(k), cat = cats.find(x => x.id === c.style);
+  return `<div class="acard ${on ? "on" : ""}" data-q="${esc((c.name + " " + (cat ? cat.name : "")).toLowerCase())}"><div class="ainfo" style="grid-column:1/3"><b>${esc(c.name)}</b><span class="w">Your upload${cat ? " · " + cat.name : ""}</span>
+    <audio controls preload="none" src="${esc(blob(c.asset))}"></audio></div><div style="display:grid;gap:6px"><button class="tb sm ${on ? "gold" : ""}" data-apick="${kind}:${esc(k)}" aria-pressed="${on}" ${pid ? "" : "disabled"}>${on ? "Picked" : "Use"}</button><button class="tb sm" data-ldel="${esc(c.id)}">Remove</button></div></div>`; }
+function audioLib(kind) { const cats = kind === "music" ? MCATS : SCATS, items = kind === "music" ? MUSIC : SFX, picks = picksOf(kind), cur = libCat[kind], mine = libCustom.filter(c => c.kind === kind);
+  const show = cats.filter(c => cur === "all" || c.id === cur);
+  return `<div class="lib-chips" role="toolbar" aria-label="Category"><button class="chip2" data-lcat="${kind}:all" aria-pressed="${cur === "all"}">All</button>${cats.map(c => { const n = items.filter(i => i.cat === c.id && picks.has(i.id)).length; return `<button class="chip2" data-lcat="${kind}:${c.id}" aria-pressed="${c.id === cur}">${c.name}${n ? ` · ${n}` : ""}</button>`; }).join("")}</div>
+    ${show.map(c => { const list = items.filter(i => i.cat === c.id), own = mine.filter(m => m.style === c.id);
+      return `<div class="lcat" data-lcatbox><div class="bh"><h3>${c.name}</h3><span class="w">${c.note}</span></div><div class="alist">${list.map(i => audioCard(kind, i, cats, picks)).join("")}${own.map(m => audioCustomCard(kind, m, cats, picks)).join("")}</div></div>`; }).join("")}
+    <div class="row">${assetsApi && db ? `<label class="tb" for="libUpA">Add your own ${kind === "music" ? "track" : "sound"}${cur !== "all" ? " to " + cats.find(c => c.id === cur).name : ""}</label><input type="file" id="libUpA" hidden accept="audio/*" data-kind="${kind}">` : ""}
+    <span class="w">${kind === "music" ? "Built-in tracks are sketches made live in your browser, to show the feel. For the final video Claude uses your uploaded tracks, or a licensed track that matches the sketch you picked." : "Built-in sounds are made live in your browser. Upload your own and they're used as-is."}</span></div>`; }
+function briefHtml() { if (!pid) return ""; const g = prep.graphics || {}, st = GSTYLES.find(s => s.id === g.style), gp = [...gpicks()], mp = [...picksOf("music")], sp = [...picksOf("sfx")];
+  const nm = (k, arr, all) => arr.map(id => { if (id.startsWith("custom:")) { const c = libCustom.find(x => x.id === id.slice(7)); return c ? c.name : null; } if (k === "g") { const [s, t] = id.split(":"); const T = GTYPES.find(x => x.id === t), S = GSTYLES.find(x => x.id === s); return T && S ? `${T.name}${S.id !== g.style ? " (" + S.name + ")" : ""}` : null; } const it = all.find(x => x.id === id); return it ? it.name : null; }).filter(Boolean);
+  const row = (label, list, tab) => `<button class="brow" data-ltab="${tab}"><span class="w">${label}</span><b>${list.length ? esc(list.join(", ")) : "Nothing yet"}</b></button>`;
+  return `<div class="brief"><div class="bh"><b>What Claude will use for this video</b><span class="w">Saved with the project</span></div>
+    ${row("Style", st ? [st.name] : [], "graphics")}${row("Graphics", nm("g", gp), "graphics")}${row("Music", nm("m", mp, MUSIC), "music")}${row("Sound effects", nm("s", sp, SFX), "sfx")}</div>`; }
+function libHtml() { const total = gpicks().size + picksOf("music").size + picksOf("sfx").size;
+  return `<section class="glass pad lib" id="library"><div class="bh"><h3>Library</h3><span class="w">${pid ? `${total} picked for this video` : "Open a project to pick for a video"}</span></div>
+    ${briefHtml()}
+    <div class="ltabs" role="tablist">${LTABS.map(([k, n]) => `<button role="tab" class="ltab" data-ltab="${k}" aria-selected="${k === libTab}">${n}</button>`).join("")}
+      <input id="libQ" class="lq" type="search" placeholder="Search ${LTABS.find(t => t[0] === libTab)[1].toLowerCase()}" aria-label="Search the library" value="${esc(libQ)}" autocomplete="off"></div>
+    ${libTab === "graphics" ? libGraphics() : audioLib(libTab)}<p class="w" id="libNone" hidden>Nothing matches that search.</p></section>`; }
+function libFilter(el) { const q = libQ.trim().toLowerCase(), cards = el.querySelectorAll(".lib [data-q]"); let n = 0;
+  cards.forEach(c => { const hit = !q || c.dataset.q.includes(q); c.hidden = !hit; if (hit) n++; });
+  el.querySelectorAll("[data-lcatbox]").forEach(b => b.hidden = !!q && !b.querySelector("[data-q]:not([hidden])"));
+  const none = el.querySelector("#libNone"); if (none) none.hidden = !(q && cards.length && !n); }
+function libWire2(el) {
+  el.querySelectorAll("[data-ltab]").forEach(b => b.onclick = () => { libTab = b.dataset.ltab; libQ = ""; try { localStorage.setItem("ese-lib-tab", libTab); } catch (e) {} stopAudio(); renderView(); const L = $("#library"); if (L && b.classList.contains("brow")) L.querySelector(".ltabs").scrollIntoView({ block: "start", behavior: "smooth" }); });
+  el.querySelectorAll("[data-lcat]").forEach(b => b.onclick = () => { const [k, c] = b.dataset.lcat.split(":"); libCat[k] = c; renderView(); });
+  el.querySelectorAll("[data-lplay]").forEach(b => b.onclick = () => playItem(b.dataset.lplay));
+  el.querySelectorAll("[data-apick]").forEach(b => b.onclick = () => { if (!pid) return; const i = b.dataset.apick.indexOf(":"), k = b.dataset.apick.slice(0, i), id = b.dataset.apick.slice(i + 1);
+    prep[k] = prep[k] || {}; const p = picksOf(k); p.has(id) ? p.delete(id) : p.add(id); prep[k].picks = [...p]; savePrep(p.has(id) ? "Added to this video" : "Removed from this video"); renderView(); });
+  const q = el.querySelector("#libQ"); if (q) { q.oninput = () => { libQ = q.value; libFilter(el); }; libFilter(el); }
+  const up = el.querySelector("#libUpA"); if (up) up.onchange = async () => { const f = up.files[0], kind = up.dataset.kind; up.value = ""; if (!f) return; if (f.size > 20 * 1024 * 1024) { toast(`${f.name} is over 20 MB`); return; }
+    const cats = kind === "music" ? MCATS : SCATS, cat = libCat[kind] !== "all" ? libCat[kind] : cats[0].id; toast(`Uploading ${f.name}…`);
+    try { const r = await assetsApi.upload(f); await queue(() => db.collection("library").add({ kind, style: cat, name: f.name.replace(/\.[^.]+$/, ""), asset: r.id, type: r.contentType || f.type, at: new Date().toISOString() })); toast(`Added to ${cats.find(c => c.id === cat).name}`); }
+    catch (e) { toast(e && e.message ? e.message : "Upload failed"); } };
+  syncPlayBtns(); }
+// ═════════ quality check: instant page checks + Claude's timed report + Andrew's own sign-off list ═════════
+let qcReport = null, qcChecks = {};
+const QC_AREAS = { hook: "Hook", pacing: "Pacing", audio: "Audio", captions: "Captions", graphics: "Graphics", facts: "Facts", brand: "Brand", cta: "Call to action", tech: "Technical" };
+const QC_MANUAL = [["hook", "The hook lands in the first 30 seconds"], ["air", "No dead air or long pauses"], ["audio", "Voice is clear and music sits under it"], ["captions", "Captions are spelled right"],
+  ["graphics", "Graphics match the style and stay up long enough to read"], ["facts", "Names, numbers and claims are correct"], ["brand", "Colours, logo and fonts are on brand"], ["cta", "The call to action is clear"], ["end", "The ending doesn't drag"]];
+function qcAuto() { const p = proj || {}, open = bayNotes.filter(r => (r.kind === "review-note" || r.kind === "note") && r.status !== "done").length, g = prep.graphics || {};
+  return [
+    [!!(p.source || p.sourceLink), "Tella export linked", "Link it on the Overview."],
+    [!!prep.script, "Script added", "Paste the script in Prep so Claude can check captions and facts against it."],
+    [!!g.style, "Graphics style picked", "Pick one in the Prep library."],
+    [picksOf("music").size > 0, "Music picked", "Pick a mood in the Prep library, or say no music in your notes."],
+    [realOps.some(o => o.kind === "done"), "Claude finished the edit", "Still editing."],
+    [!!p.preview, "Preview rendered", "Waiting on Claude."],
+    [open === 0, open ? `${open} note${open === 1 ? "" : "s"} still open` : "All notes done", "Claude is still working through your notes."],
+    [!!(qcReport && qcReport.state === "done"), "Claude's quality check run", "Tap Run quality check."] ]; }
+const qcFails = () => ((qcReport && qcReport.items) || []).filter(i => i.level === "fail" && !i.fixed).length;
+function qcSummary() { const a = qcAuto(), ok = a.filter(x => x[0]).length, m = QC_MANUAL.filter(([k]) => qcChecks[k]).length, f = qcFails();
+  return { ok, total: a.length, m, mt: QC_MANUAL.length, fails: f, ready: ok === a.length && m === QC_MANUAL.length && !f }; }
+function viewQC() { const s = qcSummary(), r = qcReport, items = (r && r.items) || [], running = r && r.state === "running", asked = bayNotes.some(x => x.kind === "qc" && x.status !== "done" && !(r && r.state === "done" && String(r.at || "") > String(x.at || "")));
+  const lv = { fail: ["Fix", "fail"], warn: ["Check", "warn"], pass: ["Good", "pass"] };
+  const groups = Object.keys(QC_AREAS).map(k => [k, items.filter(i => i.area === k)]).filter(([, l]) => l.length).concat([["other", items.filter(i => !QC_AREAS[i.area])]].filter(([, l]) => l.length));
+  return `<section class="glass pad qc" id="qc"><div class="bh"><div><h3>Quality check</h3><span class="w">${s.ready ? "Everything passes. Ready to export." : `${s.ok}/${s.total} basics · ${s.m}/${s.mt} of your checks${s.fails ? ` · ${s.fails} to fix` : ""}`}</span></div>
+    <button class="tb gold" id="qcRun" ${pid && !running && !asked ? "" : "disabled"}>${running ? "Claude is checking…" : asked ? "Waiting for Claude" : r ? "Run it again" : "Run quality check"}</button></div>
+    <div class="qcmeter" aria-hidden="true"><i style="width:${Math.round(100 * (s.ok + s.m) / (s.total + s.mt))}%" class="${s.ready ? "ok" : ""}"></i></div>
+    <div class="qcg">
+      <div class="qcbox"><b>Basics</b><span class="w">Checked by the page as you go</span><ul class="qcl">${qcAuto().map(([ok, t, h]) => `<li class="${ok ? "pass" : "todo"}"><i aria-hidden="true">${ok ? "✓" : "•"}</i><span>${esc(t)}${ok ? "" : `<br><span class="w">${esc(h)}</span>`}</span></li>`).join("")}</ul></div>
+      <div class="qcbox"><b>Claude's report</b><span class="w">${r && r.at ? "Last run " + esc(new Date(r.at).toLocaleString()) : "Hook, pacing, audio, captions, graphics, facts, brand and tech, with timestamps"}</span>
+        ${items.length ? groups.map(([k, l]) => `<div class="qca"><span class="w">${QC_AREAS[k] || "Other"}</span>${l.map(i => { const [lab, c] = lv[i.level] || lv.warn, idx = items.indexOf(i);
+          return `<div class="qci ${c} ${i.fixed ? "fixed" : ""}"><span class="qcb">${i.fixed ? "Fixed" : lab}</span><span>${i.t != null ? `<button class="tcs qct" data-qct="${+i.t}">${fmt(+i.t)}</button> ` : ""}${esc(i.text)}${i.fix ? `<br><span class="w">${esc(i.fix)}</span>` : ""}</span>
+            ${i.level !== "pass" && !i.fixed ? `<button class="tb sm" data-qcfix="${idx}" ${qcSent(i) ? "disabled" : ""}>${qcSent(i) ? "Sent" : "Fix this"}</button>` : "<span></span>"}</div>`; }).join("")}</div>`).join("")
+        : `<p class="w" style="margin-top:8px">${running || asked ? "Claude is watching the cut. Results show up here as it goes." : "Not run yet. Claude watches the preview and lists anything off, each with a timestamp."}</p>`}</div>
+      <div class="qcbox"><b>Your sign-off</b><span class="w">Tick as you watch the preview</span><div class="qcl">${QC_MANUAL.map(([k, t]) => `<label class="qcm"><input type="checkbox" data-qcm="${k}" ${qcChecks[k] ? "checked" : ""} ${pid ? "" : "disabled"}><span>${t}</span></label>`).join("")}</div></div>
+    </div></section>`; }
+const qcNote = i => `Quality check: ${i.text}${i.fix ? " (" + i.fix + ")" : ""}`, qcSent = i => bayNotes.some(n => n.text === qcNote(i));
+function qcWire(el) {
+  el.querySelectorAll("[data-qcjump]").forEach(b => b.onclick = () => el.querySelector("#qc").scrollIntoView({ block: "start", behavior: "smooth" }));
+  const run = el.querySelector("#qcRun"); if (run) run.onclick = () => { if (!db || !pid) return;
+    queue(() => db.collection("requests").add({ project: pid, kind: "qc", text: "Run the quality check on the latest preview", at: new Date().toISOString(), status: "new" }).then(() => toast("Quality check sent to Claude"))); };
+  el.querySelectorAll("[data-qcm]").forEach(c => c.onchange = () => { qcChecks[c.dataset.qcm] = c.checked; const data = { ticks: Object.assign({}, qcChecks), at: new Date().toISOString() };
+    queue(() => db.doc(`projects/${pid}/qc/checks`).set(data)); renderView(); });
+  el.querySelectorAll("[data-qct]").forEach(b => b.onclick = () => { const v = el.querySelector("#hubPrev"); if (v) { v.currentTime = +b.dataset.qct; v.scrollIntoView({ block: "center", behavior: "smooth" }); } else toast("No preview to jump to yet"); });
+  el.querySelectorAll("[data-qcfix]").forEach(b => b.onclick = () => { const i = qcReport.items[+b.dataset.qcfix]; if (!i || !db) return;
+    queue(() => db.collection("requests").add({ project: pid, kind: "review-note", t: i.t != null ? +i.t : 0, text: qcNote(i), at: new Date().toISOString(), status: "new" }).then(() => toast("Sent to Claude as a note")));
+    b.disabled = true; b.textContent = "Sent"; });
+}
+// ═════════ views ═════════
+const ICO = { overview: '<path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/>', "edit-bay": '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 15h18M8 15v4M14 15v4"/>',
+  prep: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>', review: '<circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/>' };
+const VIEWS = [["overview", "Overview"], ["edit-bay", "Edit Bay"], ["prep", "Prep"], ["review", "Review"]];
+let VIEW = "overview";
+$("#nav").innerHTML = VIEWS.map(([k, n]) => `<button class="nv" data-nav="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg><span>${n}</span></button>`).join("");
+document.querySelectorAll("[data-nav]").forEach(b => b.onclick = () => { location.hash = b.dataset.nav; });
+function route() { const h = location.hash.slice(1); VIEW = VIEWS.some(v => v[0] === h) ? h : "overview";
+  document.querySelectorAll("[data-nav]").forEach(b => b.setAttribute("aria-current", b.dataset.nav === VIEW ? "page" : "false"));
+  const isBay = VIEW === "edit-bay"; $("#bay").hidden = !isBay; $("#hubView").hidden = isBay;
+  if (isBay) { BAY = true; const b = $("#bay"); if (!b.dataset.built) bayBuild(); bayCompute(); bayRender(); if (!bayRaf) bayRaf = requestAnimationFrame(bayLoop); }
+  else { if (BAY) { BAY = false; bayStop(); if (bayRep) bayReplay(); if (bayDemo) bayEndDemo(); cancelAnimationFrame(bayRaf); bayRaf = 0; } renderView(); }
+  bayHead(); bayStatus(); scrollTo(0, 0); }
+function soft() { if (BAY) return; const f = document.activeElement; if (f && /INPUT|TEXTAREA/.test(f.tagName)) return;
+  if ([...document.querySelectorAll("#hubView video, #hubView audio")].some(v => !v.paused)) return; renderView(); }
+function renderView() { if (typeof VIEW !== "undefined" && VIEW !== "prep" && playing) stopAudio(); $("#hubView").innerHTML = VIEW === "prep" ? viewPrep() : VIEW === "review" ? viewReview() : viewOverview(); wire(); }
+const exported = () => !!(proj && proj.exportApprovedAt);
+function stages() { const has = !!(prep.script || (prep.assets || []).length), on = bayOn(), n = realOps.length, done = realOps.some(o => o.kind === "done");
+  return [
+    { name: "Prep", sub: (has ? "Script and assets in" : "Add script and assets") + ((n => n ? ` · ${n} library picks` : "")(gpicks().size + picksOf("music").size + picksOf("sfx").size)), state: has ? "done" : "now", go: "prep" },
+    { name: "Tella cut", sub: proj && (proj.source || proj.sourceLink) ? "Export linked" : "Link the Tella export", state: proj && (proj.source || proj.sourceLink) ? "done" : "now", go: "overview" },
+    { name: "Edit", sub: on ? "Claude is editing" : done ? "First cut done" : n ? `${n} steps so far` : "Not started", state: done ? "done" : on ? "busy" : n ? "now" : "todo", go: "edit-bay" },
+    { name: "Review", sub: proj && proj.preview ? "Preview ready" : "No preview yet", state: exported() ? "done" : proj && proj.preview ? "now" : "todo", go: "review" },
+    { name: "Quality check", sub: (q => q.ready ? "All clear" : q.fails ? `${q.fails} to fix` : qcReport ? `${q.ok + q.m}/${q.total + q.mt} done` : "Not run yet")(qcSummary()), state: qcSummary().ready || exported() ? "done" : qcReport ? "now" : "todo", go: "review" },
+    { name: "Export", sub: exported() ? "Approved" : "Not approved yet", state: exported() ? "done" : "todo", go: "review" } ]; }
+function viewOverview() { const t = projTitle(), n = realOps.length;
+  const hero = pid ? `<section class="glass hero"><div class="poster">${proj && proj.poster ? `<img alt="" src="${esc(blob(proj.poster))}">` : `<span>${esc(t)}</span>`}</div>
+    <div class="hero-b"><span class="w">Current project</span><h2>${esc(t)}</h2>
+      <p class="w">${proj && proj.created ? "Started " + esc(proj.created) + " · " : ""}${n ? n + " edit step" + (n === 1 ? "" : "s") + " logged" : "No edit steps logged yet"}</p>
+      <div class="row" style="gap:8px;margin-top:6px"><button class="tb gold" data-go="edit-bay">Open Edit Bay</button><button class="tb" data-go="review">Review the cut</button><button class="tb" data-go="prep">Script and assets</button></div></div></section>
+  <section><h3 class="sec">Pipeline</h3><ol class="stages">${stages().map(s => `<li><button class="stage ${s.state}" data-go="${s.go}"><i></i><span><b>${s.name}</b><span class="w">${s.sub}</span></span></button></li>`).join("")}</ol></section>`
+    : `<section class="glass hero"><div class="poster"><span>Watch Claude edit</span></div><div class="hero-b"><span class="w">Engine Social Editor</span><h2>Start your first project</h2>
+      <p class="w">Cut the rough edit in Tella, then link the export below. Claude polishes it in the Edit Bay while you watch every trim, caption, graphic and sound land, with the reason for each.</p>
+      <div class="row" style="margin-top:6px"><button class="tb" data-go="edit-bay">See a sample edit</button></div></div></section>`;
+  return hero + `<section><h3 class="sec">Projects</h3><div class="cards">${projects.map(p => `<button class="glass card ${p.id === pid ? "on" : ""}" data-proj="${esc(p.id)}"><b>${esc(p.title || p.id)}</b><span class="w">${p.id === pid ? "Open now" : "Switch to this project"}${p.created ? " · " + esc(p.created) : ""}</span></button>`).join("")}
+    <form class="glass card new" id="newProj"><b>New project</b>
+      <input type="text" id="npTitle" placeholder="Video title" aria-label="Video title" required>
+      <input type="text" id="npLink" placeholder="Drive link to the Tella export" aria-label="Drive link to the Tella export">
+      <span class="w">Or upload a short clip (up to 20 MB). Full exports: use the Drive link.</span>
+      <input type="file" id="npFile" accept="video/*" aria-label="Upload a clip">
+      <div class="row"><button class="tb gold" type="submit">Create project</button></div></form></div></section>`; }
+function viewPrep() { if (!pid) return `<section class="glass pad"><h3>No project open</h3><p class="w">Create or open a project on the Overview to add a script and assets. You can browse the graphics library below.</p></section>` + libHtml(); const as = prep.assets || [];
+  return `<div class="two"><section class="glass pad"><label class="bl" for="hubScript">Script</label><textarea id="hubScript" rows="14" placeholder="Paste the script for this video">${esc(prep.script || "")}</textarea>
+    <label class="bl" for="hubVision" style="margin-top:16px">Vision and notes</label><textarea id="hubVision" rows="6" placeholder="Who it's for, the feel, must-haves, things to avoid, reference videos">${esc(prep.notes || "")}</textarea>
+    <div class="row" style="margin-top:12px;gap:12px"><button class="tb gold" id="hubPrepSave">Save for Claude</button>${prep.updatedAt ? `<span class="w">Saved ${esc(ago(prep.updatedAt))}</span>` : ""}</div></section>
+  <section class="glass pad"><div class="bh"><h3>Assets</h3><span class="w">${as.length} file${as.length === 1 ? "" : "s"}</span></div>
+    <p class="w">Proof, screenshots, logos and b-roll for Claude to use. Big files go in the Drive folder Editing assets.</p>
+    <div class="assets">${as.map((a, i) => `<div class="asset">${/^image\//.test(a.type || "") ? `<img alt="" src="${esc(blob(a.id))}" loading="lazy">` : /^video\//.test(a.type || "") ? `<video controls playsinline preload="none" src="${esc(blob(a.id))}"></video>` : `<div class="w ftype">${esc(a.type || "file")}</div>`}
+      <b>${esc(a.name)}</b><input type="text" data-anote="${i}" value="${esc(a.note || "")}" placeholder="What is it? Where does it go?" aria-label="Note for ${esc(a.name)}"><button class="tb" data-adel="${i}">Remove</button></div>`).join("")}</div>
+    ${assetsApi ? `<label class="tb gold" for="hubFiles">Upload assets</label><input type="file" id="hubFiles" multiple hidden accept="image/*,video/*,application/pdf,text/*,.csv,.md,.json">` : `<p class="w">Open this page on claude.ai to upload.</p>`}</section></div>` + libHtml(); }
+function viewReview() { if (!pid) return `<section class="glass pad"><h3>No project open</h3><p class="w">Create or open a project on the Overview first.</p></section>`;
+  const p = proj || {}, notes = bayNotes.filter(r => r.kind === "review-note"), done = exported();
+  return `<div class="rv"><section class="glass pad">${p.preview ? `<video id="hubPrev" class="prev" controls playsinline preload="metadata" ${p.poster ? `poster="${esc(blob(p.poster))}"` : ""} src="${esc(blob(p.preview))}"></video><p class="w">${esc(p.previewLabel || "Latest preview")}</p>`
+      : `<div class="prev empty w">No preview yet. It shows up here when Claude renders one.</div>`}
+    <label class="bl" for="hubPin" style="margin-top:14px">Note at the current second</label><textarea id="hubPin" rows="2" placeholder="e.g. the whoosh here is too loud"></textarea>
+    <div class="row" style="margin-top:10px"><button class="tb gold" id="hubPinBtn" ${p.preview ? "" : "disabled"}>Pin note</button></div></section>
+  <section class="glass pad"><h3>Notes on this cut</h3><div style="margin-top:6px">${notes.map(n => `<div class="nt"><span class="tcs">${fmt(n.t)}</span><span>${esc(n.text)}<br><span class="w">${n.status === "done" ? "Claude did this" : n.status === "working" ? "Claude is on it" : "Waiting for Claude"}</span></span></div>`).join("") || `<p class="w">No notes yet. Pause where something needs changing and pin a note.</p>`}</div><hr>
+    <h3>Final export</h3><p class="w">${done ? "Approved. Claude is running the final export." : p.preview ? "Approve when the cut is right. Claude then renders the full-quality export." : "Available once Claude renders a preview."}</p>
+    <div class="row" style="margin-top:12px"><button class="tb ${qcSummary().fails ? "" : "gold"}" id="hubExport" ${p.preview && !done ? "" : "disabled"}>${done ? "Export approved" : qcSummary().fails ? `Approve with ${qcSummary().fails} issue${qcSummary().fails === 1 ? "" : "s"} open` : "Approve final export"}</button></div>
+    ${!done && p.preview && !qcSummary().ready ? `<p class="w" style="margin-top:8px">Quality check isn't finished yet. <button class="tb sm" data-qcjump>See what's left</button></p>` : ""}</section></div>` + viewQC(); }
+function wire() { const el = $("#hubView"), g = s => el.querySelector(s); libWire(el); libWire2(el); qcWire(el);
+  el.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { location.hash = b.dataset.go; });
+  el.querySelectorAll("[data-proj]").forEach(b => b.onclick = () => openProject(b.dataset.proj));
+  if (g("#newProj")) g("#newProj").onsubmit = e => { e.preventDefault(); const t = g("#npTitle").value.trim(), l = g("#npLink").value.trim(), f = g("#npFile").files[0];
+    if (!t) { toast("Give the video a title"); return; } if (l && !/^https:\/\//.test(l)) { toast("Links must start with https://"); return; }
+    if (!l && !f) { toast("Add a link or upload a clip"); return; } createProject(t, l, f); };
+  if (g("#hubPrepSave")) g("#hubPrepSave").onclick = () => { prep.script = g("#hubScript").value; prep.notes = g("#hubVision").value; savePrep("Saved for Claude").then(() => renderView()); };
+  el.querySelectorAll("[data-anote]").forEach(i => i.onchange = () => { prep.assets[+i.dataset.anote].note = i.value.trim(); savePrep("Asset note saved"); });
+  el.querySelectorAll("[data-adel]").forEach(b => b.onclick = () => { const a = prep.assets.splice(+b.dataset.adel, 1)[0]; savePrep("Removed"); if (assetsApi && a) assetsApi.delete(a.id).catch(() => {}); renderView(); });
+  const fi = g("#hubFiles"); if (fi) fi.onchange = async () => { const files = [...fi.files]; fi.value = ""; prep.script = g("#hubScript").value; prep.notes = g("#hubVision").value;
+    for (const file of files) { if (file.size > 20 * 1024 * 1024) { toast(`${file.name} is over 20 MB: put it in the Drive folder instead`); continue; } toast(`Uploading ${file.name}…`);
+      try { const r = await assetsApi.upload(file); (prep.assets = prep.assets || []).push({ id: r.id, name: file.name, type: r.contentType || file.type, size: r.sizeBytes, at: new Date().toISOString() }); await savePrep(`${file.name} added`); }
+      catch (e) { toast(e && e.message ? e.message : `Couldn't upload ${file.name}`); } } renderView(); };
+  if (g("#hubPinBtn")) g("#hubPinBtn").onclick = () => { const txt = g("#hubPin").value.trim(); if (!txt || !db) return; const t = Math.round(((g("#hubPrev") || {}).currentTime || 0) * 10) / 10;
+    queue(() => db.collection("requests").add({ project: pid, kind: "review-note", t, text: txt, at: new Date().toISOString(), status: "new" }).then(() => toast(`Note pinned at ${fmt(t)}`))); };
+  if (g("#hubExport")) g("#hubExport").onclick = () => { if (!db) return; const at = new Date().toISOString();
+    queue(() => db.doc("projects/" + pid).set(Object.assign(clone(proj), { exportApprovedAt: at })));
+    queue(() => db.collection("requests").add({ project: pid, kind: "export", text: "Final export approved: run the full-quality export", at, status: "new" }).then(() => toast("Final export approved"))); };
+}
+
+// ═════════ boot ═════════
+window.addEventListener("hashchange", () => { if (BAY && VIEW === "edit-bay" && location.hash.slice(1) === "edit-bay") return; route(); });
+route(); window.refresh = refresh;
+(async () => {
+  const timer = setTimeout(() => {}, 0);
+  try { db = await (window.claude && window.claude.use ? window.claude.use("db") : null); } catch (e) { db = null; }
+  if (!db) { clearTimeout(timer); refresh(); return; }
+  try { assetsApi = await window.claude.use("assets"); } catch (e) { assetsApi = null; }
+  db.collection("library").onSnapshot(s => { libCustom = s.docs.map(d => Object.assign({ id: d.id }, clone(d.data()))).sort((a, b) => String(a.at || "").localeCompare(String(b.at || ""))); soft(); }, () => {});
+  db.collection("projects").onSnapshot(s => { projects = s.docs.map(d => Object.assign({ id: d.id }, clone(d.data()))).sort((a, b) => String(b.at || b.created || "").localeCompare(String(a.at || a.created || ""))); soft(); }, () => {});
+  db.doc("meta/current").onSnapshot(s => { clearTimeout(timer); const d = s.exists ? s.data() : {}; if ((d.project || null) !== pid) subscribeProject(d.project || null); else refresh(); }, () => { clearTimeout(timer); refresh(); });
+})();
+}
+</script>
+</body></html>
