@@ -100,6 +100,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .mon{position:relative;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
 .mon video{width:100%;height:100%;object-fit:contain;display:block}
 .mon.gap video{visibility:hidden}
+#bayFrame{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}#bayFrame[hidden]{display:none}
 #bayOvl{position:absolute;inset:0;pointer-events:none}
 .ot{position:absolute;left:6%;right:6%;bottom:9%;text-align:center;font:800 clamp(16px,3.2vw,34px)/1.1 Inter,sans-serif;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.9)}
 .ot.center{top:50%;bottom:auto;transform:translateY(-50%);font-size:clamp(22px,5vw,54px)}
@@ -247,10 +248,10 @@ const clone = d => JSON.parse(JSON.stringify(d || {}));
 
 // ═════════ data: projects/<id>, projects/<id>/ops, projects/<id>/edit/live, prep/<id>, requests, meta/current ═════════
 let db = null, assetsApi = null, pid = null, proj = null, projects = [], prep = { script: "", notes: "", assets: [] };
-let realOps = [], bayLive = null, bayNotes = [], projUnsubs = [], boards = [];
+let realOps = [], bayLive = null, bayNotes = [], projUnsubs = [], boards = [], frames = [];
 const projTitle = () => (proj && proj.title) || (pid ? pid : "No project open");
 function subscribeProject(id) {
-  projUnsubs.forEach(u => u()); projUnsubs = []; pid = id; proj = null; realOps = []; bayLive = null; bayNotes = []; boards = []; boardOpen = null; boardModal(); prep = { script: "", notes: "", assets: [] }; bayUpto = null; baySel = null; qcReport = null; qcChecks = {};
+  projUnsubs.forEach(u => u()); projUnsubs = []; pid = id; proj = null; realOps = []; bayLive = null; bayNotes = []; boards = []; frames = []; boardOpen = null; boardModal(); prep = { script: "", notes: "", assets: [] }; bayUpto = null; baySel = null; qcReport = null; qcChecks = {};
   if (bayDemo) bayEndDemo();
   if (!id) return refresh();
   projUnsubs.push(db.doc("projects/" + id).onSnapshot(s => { proj = s.exists ? clone(s.data()) : null; refresh(); }, () => {}));
@@ -261,6 +262,7 @@ function subscribeProject(id) {
   projUnsubs.push(db.doc(`projects/${id}/qc/report`).onSnapshot(s => { qcReport = s.exists ? clone(s.data()) : null; soft(); }, () => {}));
   projUnsubs.push(db.doc(`projects/${id}/qc/checks`).onSnapshot(s => { qcChecks = s.exists ? (clone(s.data()).ticks || {}) : {}; soft(); }, () => {}));
   projUnsubs.push(db.collection(`projects/${id}/boards`).onSnapshot(s => { boards = s.docs.map(d => Object.assign({ id: d.id }, clone(d.data()))).sort((a, b) => (+a.t || 0) - (+b.t || 0)); soft(); if (boardOpen) boardModal(); }, () => {}));
+  projUnsubs.push(db.collection(`projects/${id}/frames`).onSnapshot(s => { frames = s.docs.map(d => clone(d.data())).sort((a, b) => a.t - b.t); if (BAY) { baySrc(); bayPaint(true); } }, () => {}));
   projUnsubs.push(db.doc("prep/" + id).onSnapshot(s => { prep = s.exists ? clone(s.data()) : { script: "", notes: "", assets: [] }; prep.assets = prep.assets || []; colorApply(); soft(); }, () => {}));
   projUnsubs.push(db.collection("requests").where("project", "==", id).onSnapshot(s => {
     bayNotes = s.docs.map(d => Object.assign({ id: d.id }, clone(d.data()))).sort((a, b) => String(a.at || "").localeCompare(String(b.at || "")));
@@ -319,7 +321,7 @@ function bayBuild() {
   b.innerHTML = `<div id="bayBanner"></div>
   <div class="bay-main">
     <section class="bp"><div class="bh"><h3>Claude's process</h3><span class="w" id="bayCount"></span></div><ol id="bayFeed"></ol></section>
-    <section class="bp monw"><div class="mon" id="bayMon"><video id="bayVid" playsinline preload="metadata"></video><div id="bayOvl"></div><div id="bayEmpty" hidden></div></div>
+    <section class="bp monw"><div class="mon" id="bayMon"><video id="bayVid" playsinline preload="metadata"></video><img id="bayFrame" alt="" hidden><div id="bayOvl"></div><div id="bayEmpty" hidden></div></div>
       <div class="transport"><button class="tb gold" id="bayPlay">Play</button><button class="tb" id="bayBack" aria-label="Back 5 seconds">−5 s</button><button class="tb" id="bayFwd" aria-label="Forward 5 seconds">+5 s</button><span class="tc" id="bayTc">0:00 / 0:00</span></div></section>
     <section class="bp"><div id="bayInsp"></div><hr>
       <label class="bl" for="bayNote">Note for Claude at the playhead</label><textarea id="bayNote" rows="3" placeholder="e.g. cut this pause, bigger text here, swap this graphic"></textarea>
@@ -412,8 +414,10 @@ function bayNotesRender() { const el = $("#bayNotes"); if (!el) return; const ns
 function baySend() { const txt = $("#bayNote").value.trim(); if (!txt) return; if (!db || !pid) { toast(db ? "Open a project first" : "Open this page on claude.ai to send notes"); return; }
   const t = Math.round(bayT * 10) / 10;
   queue(() => db.collection("requests").add({ project: pid, kind: "note", t, text: txt, at: new Date().toISOString(), status: "new" }).then(() => { $("#bayNote").value = ""; toast(`Note sent at ${fmt(t)}`); })); }
+// With no playable video in the project, the monitor shows Claude's latest rendered frames (text and graphics already in them)
+const frameOn = () => !bayDemo && !BS.src && frames.length > 0;
 function baySrc() { const v = $("#bayVid"); if (!v) return; const s = BS.src || "", em = $("#bayEmpty");
-  em.hidden = !!s; if (!s) em.textContent = "No Tella export in this project yet. Claude adds it when the edit starts.";
+  em.hidden = !!s; if (frameOn()) em.hidden = true; if (!s) em.textContent = "No Tella export in this project yet. Claude adds it when the edit starts.";
   if (v.dataset.src === s) return; v.dataset.src = s; bayStop(); if (s) v.src = blob(s); else v.removeAttribute("src"); try { v.load(); } catch (e) {} }
 
 // ── playback: plays the source footage through the V1 cuts, with text and graphics drawn on top ──
@@ -438,6 +442,8 @@ function bayPaint(force) { const ph = $("#bayPh"); if (ph) ph.style.left = (100 
   const sl = `Send note at ${fmt(bayT)}`, sb = $("#baySend"); if (sb && sb.textContent !== sl) sb.textContent = sl;
   const vs = BS.clips.filter(c => c.track === "V1"), inV = !vs.length || vs.some(c => bayT >= c.start && bayT < c.end), mon = $("#bayMon"); if (mon) mon.classList.toggle("gap", !inV);
   const act = BS.clips.filter(c => (c.track === "T1" || c.track === "V2") && bayT >= c.start && bayT < c.end), key = act.map(c => c.id + "|" + (c.text || "") + "|" + (c.label || "")).join("/");
+  const fi = $("#bayFrame"), fo = frameOn(); if (fi) { fi.hidden = !fo; $("#bayOvl").hidden = fo;
+    if (fo) { let f = frames[0]; for (const x of frames) if (x.t <= bayT + .01) f = x; else break; if (fi.dataset.t !== String(f.t) || force) { fi.dataset.t = f.t; fi.src = blob(f.img); } } }
   if ((key !== bayOvlKey || force) && $("#bayOvl")) { bayOvlKey = key; $("#bayOvl").innerHTML = act.map(c => c.track === "T1" ? `<div class="ot ${c.pos === "center" ? "center" : ""}">${esc(c.text || c.label || "")}</div>`
     : `<div class="og">${c.image ? `<img alt="${esc(c.label || "")}" src="${esc(blob(c.image))}">` : esc(c.label || "")}</div>`).join(""); }
   if (bayPlaying) BS.clips.forEach(c => { if (c.audio && bayPrevT < c.start && bayT >= c.start) { try { const a = new Audio(blob(c.audio)); a.volume = c.track === "A2" ? .35 : .8; a.play().catch(() => {}); bayAud.push(a); } catch (e) {} } });
