@@ -158,6 +158,17 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tb.sm{padding:0 14px}
 .lmodal{position:fixed;inset:0;z-index:50;background:rgba(4,6,12,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:grid;place-items:center;padding:16px}
 .lbox{width:min(980px,100%);max-height:100%;overflow:auto;display:grid;gap:12px;padding:16px}
+/* graphics colour + storyboard */
+.gcol{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.gsw{width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.18);padding:0;flex:none}
+.gsw[aria-pressed=true]{box-shadow:0 0 0 3px #070912,0 0 0 5px #fff}
+.gcus{display:inline-flex;gap:10px;align-items:center;cursor:pointer}
+.gcus input{width:30px;height:30px;border:0;padding:0;background:none;border-radius:8px;cursor:pointer}
+.sb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:14px}
+.sb{display:grid;gap:8px;align-content:start;padding:10px;border-radius:14px;background:rgba(0,0,0,.22);border:1px solid var(--gb);text-align:left;color:var(--tx);font:inherit;cursor:zoom-in}
+.sb:hover{border-color:rgba(255,255,255,.3)}
+.sb img,.lbox img.sbi{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;display:block;background:#14100c}
+.sb-t{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
 /* graphic mock-ups: one renderer, styled per video style */
 .gm{container-type:inline-size;position:relative;aspect-ratio:16/9;overflow:hidden;background:var(--bg);color:var(--fg);font-family:var(--ff);border-radius:10px;text-align:left;line-height:1.15}
 .gm .x{position:absolute}
@@ -169,7 +180,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .gm .btn{display:inline-block;background:var(--ac);color:var(--on);padding:1.6cqw 3.4cqw;border-radius:var(--r);font-weight:var(--fw);box-shadow:var(--glow2,none)}
 .gm .num{display:inline-grid;place-items:center;width:5cqw;height:5cqw;border-radius:50%;background:var(--ac);color:var(--on);font-weight:var(--fw);font-size:2.8cqw;flex:none}
 .s-premium{--bg:linear-gradient(160deg,#f7f4ed,#e8e2d4);--fg:#141414;--ac:#a8820f;--on:#fff;--cd:#fff;--cb:transparent;--sh:0 1.5cqw 4cqw rgba(0,0,0,.13);--ff:Inter,sans-serif;--fw:800;--r:1.4cqw;--glow:none}
-.s-cinematic{--bg:radial-gradient(80% 90% at 70% 40%,#2c2213,#0a0805 70%);--fg:#f3ead7;--ac:#f5c542;--on:#140f02;--cd:rgba(255,255,255,.04);--cb:rgba(245,197,66,.55);--sh:0 0 3cqw rgba(245,197,66,.2);--ff:Inter,sans-serif;--fw:800;--r:1cqw;--glow:0 0 2cqw rgba(245,197,66,.65);--glow2:0 0 3cqw rgba(245,197,66,.5)}
+.s-cinematic{--bg:radial-gradient(80% 90% at 70% 40%,#2c2213,#0a0805 70%);--fg:#f3ead7;--ac:#f5c542;--on:#140f02;--cd:rgba(255,255,255,.04);--cb:color-mix(in srgb,var(--ac) 55%,transparent);--sh:0 0 3cqw color-mix(in srgb,var(--ac) 20%,transparent);--ff:Inter,sans-serif;--fw:800;--r:1cqw;--glow:0 0 2cqw color-mix(in srgb,var(--ac) 65%,transparent);--glow2:0 0 3cqw color-mix(in srgb,var(--ac) 50%,transparent)}
 .s-iso{--bg:linear-gradient(160deg,#eef2ff,#dce4fb);--fg:#1d2340;--ac:#4f5ff0;--on:#fff;--cd:#fff;--cb:transparent;--sh:1.2cqw 1.2cqw 0 #bfc8ee;--ff:Inter,sans-serif;--fw:800;--r:1cqw;--glow:none;--tilt:perspective(80cqw) rotateX(16deg) rotateY(-14deg)}
 .s-glass{--bg:radial-gradient(60% 70% at 18% 18%,#2d4ea3,transparent 70%),radial-gradient(55% 60% at 92% 90%,rgba(124,58,237,.45),transparent 70%),#0b1633;--fg:#fff;--ac:#7dd3fc;--on:#06202e;--cd:rgba(255,255,255,.12);--cb:rgba(255,255,255,.28);--sh:0 2cqw 5cqw rgba(0,0,0,.35);--ff:Inter,sans-serif;--fw:700;--r:2cqw;--glow:none;--blur:blur(1.2cqw)}
 .s-whiteboard{--bg:#fbfbf7;--fg:#1f1f1f;--ac:#d62839;--on:#fff;--cd:transparent;--cb:#1f1f1f;--sh:none;--ff:Caveat,"Comic Sans MS",cursive;--fw:700;--r:255px 15px 225px 15px/15px 225px 15px 255px;--glow:none}
@@ -236,10 +247,10 @@ const clone = d => JSON.parse(JSON.stringify(d || {}));
 
 // ═════════ data: projects/<id>, projects/<id>/ops, projects/<id>/edit/live, prep/<id>, requests, meta/current ═════════
 let db = null, assetsApi = null, pid = null, proj = null, projects = [], prep = { script: "", notes: "", assets: [] };
-let realOps = [], bayLive = null, bayNotes = [], projUnsubs = [];
+let realOps = [], bayLive = null, bayNotes = [], projUnsubs = [], boards = [];
 const projTitle = () => (proj && proj.title) || (pid ? pid : "No project open");
 function subscribeProject(id) {
-  projUnsubs.forEach(u => u()); projUnsubs = []; pid = id; proj = null; realOps = []; bayLive = null; bayNotes = []; prep = { script: "", notes: "", assets: [] }; bayUpto = null; baySel = null; qcReport = null; qcChecks = {};
+  projUnsubs.forEach(u => u()); projUnsubs = []; pid = id; proj = null; realOps = []; bayLive = null; bayNotes = []; boards = []; boardOpen = null; boardModal(); prep = { script: "", notes: "", assets: [] }; bayUpto = null; baySel = null; qcReport = null; qcChecks = {};
   if (bayDemo) bayEndDemo();
   if (!id) return refresh();
   projUnsubs.push(db.doc("projects/" + id).onSnapshot(s => { proj = s.exists ? clone(s.data()) : null; refresh(); }, () => {}));
@@ -249,10 +260,11 @@ function subscribeProject(id) {
   projUnsubs.push(db.doc(`projects/${id}/edit/live`).onSnapshot(s => { bayLive = s.exists ? clone(s.data()) : null; if (!bayDemo) { bayStatus(); if (BAY) bayFeed(); } }, () => {}));
   projUnsubs.push(db.doc(`projects/${id}/qc/report`).onSnapshot(s => { qcReport = s.exists ? clone(s.data()) : null; soft(); }, () => {}));
   projUnsubs.push(db.doc(`projects/${id}/qc/checks`).onSnapshot(s => { qcChecks = s.exists ? (clone(s.data()).ticks || {}) : {}; soft(); }, () => {}));
-  projUnsubs.push(db.doc("prep/" + id).onSnapshot(s => { prep = s.exists ? clone(s.data()) : { script: "", notes: "", assets: [] }; prep.assets = prep.assets || []; soft(); }, () => {}));
+  projUnsubs.push(db.collection(`projects/${id}/boards`).onSnapshot(s => { boards = s.docs.map(d => Object.assign({ id: d.id }, clone(d.data()))).sort((a, b) => (+a.t || 0) - (+b.t || 0)); soft(); if (boardOpen) boardModal(); }, () => {}));
+  projUnsubs.push(db.doc("prep/" + id).onSnapshot(s => { prep = s.exists ? clone(s.data()) : { script: "", notes: "", assets: [] }; prep.assets = prep.assets || []; colorApply(); soft(); }, () => {}));
   projUnsubs.push(db.collection("requests").where("project", "==", id).onSnapshot(s => {
     bayNotes = s.docs.map(d => Object.assign({ id: d.id }, clone(d.data()))).sort((a, b) => String(a.at || "").localeCompare(String(b.at || "")));
-    if (BAY) { bayNotesRender(); bayBanner(); bayTimeline(); } else soft(); }, () => {}));
+    if (BAY) { bayNotesRender(); bayBanner(); bayTimeline(); } else soft(); if (boardOpen) boardModal(); }, () => {}));
 }
 function refresh() { bayHead(); bayStatus(); if (BAY) { bayCompute(); baySrc(); bayBanner(); bayInsp(); } else soft(); }
 function savePrep(msg) { if (!db || !pid) { toast("Open a project first"); return Promise.resolve(); }
@@ -514,6 +526,7 @@ function libGraphics() { const g = prep.graphics || {}, st = GSTYLES.find(s => s
     <div class="lib-head">${st.img ? `<img alt="${st.name} reference still" src="${esc(blob(st.img))}">` : `<div class="gm s-${st.id}">${gmock("title")}</div>`}
       <div><h3>${st.name}</h3><p class="w">${st.desc}</p><p class="w"><b style="color:var(--tx)">Best for:</b> ${st.best}</p>
       <div class="row" style="margin-top:10px"><button class="tb ${g.style === st.id ? "" : "gold"}" id="libUseStyle" ${pid && g.style !== st.id ? "" : "disabled"}>${g.style === st.id ? "This video's style" : "Use this style for this video"}</button></div></div></div>
+    ${colorHtml()}
     <div class="lib-grid">${GTYPES.map(t => libCard(st, t, picks)).join("")}${mine.map(c => libCustomCard(c, picks)).join("")}</div>
     <div class="row">${assetsApi && db ? `<label class="tb" for="libUp">Add your own ${st.name} graphic</label><input type="file" id="libUp" hidden accept="image/*,video/*">` : ""}<span class="w">Mock-ups use sample text. Claude rebuilds the ones you pick with your real lines.</span></div>`; }
 function libTogglePick(k) { if (!pid) return; prep.graphics = prep.graphics || {}; const p = gpicks(); p.has(k) ? p.delete(k) : p.add(k); prep.graphics.picks = [...p];
@@ -747,8 +760,8 @@ function qcWire(el) {
 }
 // ═════════ views ═════════
 const ICO = { overview: '<path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/>', "edit-bay": '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 15h18M8 15v4M14 15v4"/>',
-  prep: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>', review: '<circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/>' };
-const VIEWS = [["overview", "Overview"], ["edit-bay", "Edit Bay"], ["prep", "Prep"], ["review", "Review"]];
+  prep: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>', storyboard: '<rect x="3" y="5" width="8" height="6" rx="1"/><rect x="13" y="5" width="8" height="6" rx="1"/><rect x="3" y="14" width="8" height="6" rx="1"/><rect x="13" y="14" width="8" height="6" rx="1"/>', review: '<circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/>' };
+const VIEWS = [["overview", "Overview"], ["edit-bay", "Edit Bay"], ["prep", "Prep"], ["storyboard", "Storyboard"], ["review", "Review"]];
 let VIEW = "overview";
 $("#nav").innerHTML = VIEWS.map(([k, n]) => `<button class="nv" data-nav="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg><span>${n}</span></button>`).join("");
 document.querySelectorAll("[data-nav]").forEach(b => b.onclick = () => { location.hash = b.dataset.nav; });
@@ -760,7 +773,7 @@ function route() { const h = location.hash.slice(1); VIEW = VIEWS.some(v => v[0]
   bayHead(); bayStatus(); scrollTo(0, 0); }
 function soft() { if (BAY) return; const f = document.activeElement; if (f && /INPUT|TEXTAREA/.test(f.tagName)) return;
   if ([...document.querySelectorAll("#hubView video, #hubView audio")].some(v => !v.paused)) return; renderView(); }
-function renderView() { if (typeof VIEW !== "undefined" && VIEW !== "prep" && playing) stopAudio(); $("#hubView").innerHTML = VIEW === "prep" ? viewPrep() : VIEW === "review" ? viewReview() : viewOverview(); wire(); }
+function renderView() { if (typeof VIEW !== "undefined" && VIEW !== "prep" && playing) stopAudio(); $("#hubView").innerHTML = VIEW === "prep" ? viewPrep() : VIEW === "storyboard" ? viewBoards() : VIEW === "review" ? viewReview() : viewOverview(); wire(); }
 const exported = () => !!(proj && proj.exportApprovedAt);
 function stages() { const has = !!(prep.script || (prep.assets || []).length), on = bayOn(), n = realOps.length, done = realOps.some(o => o.kind === "done");
   return [
@@ -805,7 +818,7 @@ function viewReview() { if (!pid) return `<section class="glass pad"><h3>No proj
     <h3>Final export</h3><p class="w">${done ? "Approved. Claude is running the final export." : p.preview ? "Approve when the cut is right. Claude then renders the full-quality export." : "Available once Claude renders a preview."}</p>
     <div class="row" style="margin-top:12px"><button class="tb ${qcSummary().fails ? "" : "gold"}" id="hubExport" ${p.preview && !done ? "" : "disabled"}>${done ? "Export approved" : qcSummary().fails ? `Approve with ${qcSummary().fails} issue${qcSummary().fails === 1 ? "" : "s"} open` : "Approve final export"}</button></div>
     ${!done && p.preview && !qcSummary().ready ? `<p class="w" style="margin-top:8px">Quality check isn't finished yet. <button class="tb sm" data-qcjump>See what's left</button></p>` : ""}</section></div>` + viewQC(); }
-function wire() { const el = $("#hubView"), g = s => el.querySelector(s); libWire(el); libWire2(el); qcWire(el);
+function wire() { const el = $("#hubView"), g = s => el.querySelector(s); libWire(el); libWire2(el); boardWire(el); qcWire(el);
   el.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { location.hash = b.dataset.go; });
   el.querySelectorAll("[data-proj]").forEach(b => b.onclick = () => openProject(b.dataset.proj));
   if (g("#newProj")) g("#newProj").onsubmit = e => { e.preventDefault(); const t = g("#npTitle").value.trim(), l = g("#npLink").value.trim(), f = g("#npFile").files[0];
@@ -824,6 +837,54 @@ function wire() { const el = $("#hubView"), g = s => el.querySelector(s); libWir
     queue(() => db.doc("projects/" + pid).set(Object.assign(clone(proj), { exportApprovedAt: at })));
     queue(() => db.collection("requests").add({ project: pid, kind: "export", text: "Final export approved: run the full-quality export", at, status: "new" }).then(() => toast("Final export approved"))); };
 }
+
+// ═════════ graphics colour (prep/<id>.graphics.color) and storyboard (projects/<id>/boards) ═════════
+const GCOLORS = [["#F2B544", "Engine gold"], ["#F5F5F5", "White"], ["#FF5A4F", "Red"], ["#FF8A3D", "Orange"], ["#3DDC84", "Green"], ["#38BDF8", "Sky blue"], ["#5B7CFA", "Blue"], ["#A78BFA", "Purple"]];
+const HEX = /^#[0-9a-f]{6}$/i;
+const gcolor = () => { const c = (prep.graphics || {}).color; return HEX.test(c || "") ? c.toUpperCase() : ""; };
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+function hsl(h) { const [r, g, b] = rgb(h), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let H = 0;
+  if (d) H = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return { h: H * 60, s: mx ? d / mx : 0 }; }
+const onColor = h => { const [r, g, b] = rgb(h); return .299 * r + .587 * g + .114 * b > .55 ? "#140f02" : "#ffffff"; };
+function colorApply() { let st = $("#gcolCss"); if (!st) { st = document.createElement("style"); st.id = "gcolCss"; document.head.appendChild(st); }
+  const c = gcolor(); st.textContent = c ? `#hub .gm{--ac:${c};--on:${onColor(c)}}` : ""; }
+// Stills are pictures, so a new colour is previewed with a filter until Claude re-renders them in it. `fixed` = real screenshots, left alone.
+function boardTint(b) { const c = gcolor(), from = HEX.test(b.color || "") ? b.color : "#F2B544"; if (!c || b.fixed || c === from.toUpperCase()) return "";
+  const a = hsl(from), z = hsl(c); return z.s < .12 ? "filter:saturate(.08)" : `filter:hue-rotate(${Math.round(z.h - a.h)}deg)`; }
+function colorHtml() { const c = gcolor(), known = GCOLORS.some(([h]) => h.toUpperCase() === c);
+  return `<div><div class="bl" id="gcolLab">Graphics colour</div><div class="gcol" role="group" aria-labelledby="gcolLab">${GCOLORS.map(([h, n]) => `<button type="button" class="gsw" data-gcol="${h}" style="background:${h}" title="${n}" aria-label="${n}" aria-pressed="${c === h.toUpperCase()}" ${pid ? "" : "disabled"}></button>`).join("")}
+    <label class="tb gcus">${c && !known ? `Your colour ${c}` : "Any colour"}<input type="color" data-gcustom value="${(c || "#F2B544").toLowerCase()}" ${pid ? "" : "disabled"}></label>
+    ${c ? `<button type="button" class="tb" data-gcol="">Style default</button>` : ""}</div>
+    <p class="w">${c ? `This video's graphics use ${esc((GCOLORS.find(([h]) => h.toUpperCase() === c) || [0, c])[1])}.` : pid ? "Using the style's own colour. Pick one to change every graphic in this video." : "Open a project to pick a colour."}</p></div>`; }
+function colorSet(c) { if (!pid) return; prep.graphics = prep.graphics || {}; prep.graphics.color = c || null; colorApply(); savePrep(c ? "Colour saved for this video" : "Back to the style's colour"); renderView(); if (boardOpen) boardModal(); }
+let boardOpen = null;
+function viewBoards() { if (!pid) return `<section class="glass pad"><h3>No project open</h3><p class="w">Open a project on the Overview to see its storyboard.</p></section>`;
+  const c = gcolor(), stale = c && boards.some(b => !b.fixed && b.color && b.color.toUpperCase() !== c);
+  return `<section class="glass pad">${colorHtml()}</section>
+  <section class="glass pad"><div class="bh"><h3>Storyboard</h3><span class="w">${boards.length} graphic${boards.length === 1 ? "" : "s"}</span></div>
+    <p class="w">${!boards.length ? "Nothing here yet. Claude adds a still of every graphic as it's built." : stale ? "Colour is a quick preview here. Claude re-renders the real graphics in it." : "Every graphic in this video, in order. Tap one to see it big or leave a note."}</p>
+    <div class="sb-grid" style="margin-top:14px">${boards.map(b => { const n = bayNotes.filter(r => r.board === b.id && r.status !== "done").length;
+      return `<button type="button" class="sb" data-board="${esc(b.id)}"><img alt="" src="${esc(blob(b.asset))}" style="${boardTint(b)}"><span class="sb-t"><b>${esc(b.name)}</b><span class="tcs">${fmt(b.t)}</span></span><span class="w">${esc(b.note || "")}${n ? `<br>${n} note${n === 1 ? "" : "s"}` : ""}</span></button>`; }).join("")}</div></section>`; }
+function boardModal() { let m = $("#boardModal"); const i = boards.findIndex(b => b.id === boardOpen), b = boards[i]; if (!b) { if (m) m.hidden = true; return; }
+  if (!m) { m = document.createElement("div"); m.id = "boardModal"; m.className = "lmodal"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true"); m.setAttribute("aria-label", "Storyboard frame"); $("#hub").appendChild(m);
+    m.onclick = e => { const t = e.target; if (t === m || t.closest("[data-bclose]")) { boardClose(); return; }
+      const st = t.closest("[data-bstep]"); if (st) { const k = boards.findIndex(x => x.id === boardOpen) + +st.dataset.bstep; if (boards[k]) { boardOpen = boards[k].id; boardModal(); } return; }
+      if (t.closest("[data-bsend]")) { const ta = m.querySelector("textarea"), txt = ta.value.trim(), f = boards.find(x => x.id === boardOpen); if (!txt || !f || !db) return; ta.value = "";
+        queue(() => db.collection("requests").add({ project: pid, kind: "review-note", board: f.id, t: +f.t || 0, text: `${f.name}: ${txt}`, at: new Date().toISOString(), status: "new" }).then(() => toast("Note saved for Claude"))); } }; }
+  const old = m.querySelector("textarea"), keep = old && m.dataset.b === b.id ? old.value : "", had = old && document.activeElement === old && m.dataset.b === b.id; m.dataset.b = b.id; m.hidden = false;
+  m.innerHTML = `<div class="glass lbox"><img class="sbi" alt="" src="${esc(blob(b.asset))}" style="${boardTint(b)}">
+    <div class="bh"><div><h3>${esc(b.name)}</h3><span class="w">${fmt(b.t)}${b.end ? " to " + fmt(b.end) : ""}${b.note ? " · " + esc(b.note) : ""}</span></div>
+    <div class="row"><button class="tb" data-bstep="-1" ${i ? "" : "disabled"}>Previous</button><button class="tb" data-bstep="1" ${i < boards.length - 1 ? "" : "disabled"}>Next</button><button class="tb" data-bclose>Close</button></div></div>
+    ${(ns => ns.length ? `<div>${ns.map(n => `<div class="nt"><span>${esc(String(n.text || "").replace(b.name + ": ", ""))}<br><span class="w">${n.status === "done" ? "Claude did this" : n.status === "working" ? "Claude is on it" : "Waiting for Claude"}</span></span></div>`).join("")}</div>` : "")(bayNotes.filter(n => n.board === b.id))}
+    <label class="bl" for="boardNote">Leave a note</label><textarea id="boardNote" rows="2" placeholder="e.g. make this bigger, change the words">${esc(keep)}</textarea><div class="row"><button class="tb gold" data-bsend ${db ? "" : "disabled"}>Save note</button></div></div>`;
+  if (had) m.querySelector("textarea").focus(); else if (!old || !m.contains(document.activeElement)) m.querySelector("[data-bclose]").focus(); }
+function boardClose() { const id = boardOpen; boardOpen = null; boardModal(); soft(); const b = id && document.querySelector(`[data-board="${CSS.escape(id)}"]`); if (b) b.focus(); }
+document.addEventListener("keydown", e => { if (!boardOpen) return; if (e.key === "Escape") { boardClose(); return; }
+  if (/TEXTAREA|INPUT/.test((document.activeElement || {}).tagName)) return; const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0, k = boards.findIndex(x => x.id === boardOpen) + d; if (d && boards[k]) { boardOpen = boards[k].id; boardModal(); } });
+function boardWire(el) { el.querySelectorAll("[data-gcol]").forEach(b => b.onclick = () => colorSet(b.dataset.gcol));
+  el.querySelectorAll("[data-gcustom]").forEach(i => i.onchange = () => { const v = i.value; i.blur(); colorSet(v.toUpperCase()); });
+  el.querySelectorAll("[data-board]").forEach(b => b.onclick = () => { boardOpen = b.dataset.board; boardModal(); }); }
 
 // ═════════ boot ═════════
 window.addEventListener("hashchange", () => { if (BAY && VIEW === "edit-bay" && location.hash.slice(1) === "edit-bay") return; route(); });
