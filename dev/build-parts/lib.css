@@ -1,0 +1,34 @@
+/* graphics library */
+.lib{display:grid;gap:14px}
+.lib-chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.chip2{flex:none;min-height:44px;padding:0 16px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--gb);font:600 14px Inter,sans-serif;color:var(--dm)}
+.chip2:hover{color:var(--tx)}.chip2[aria-pressed=true]{background:rgba(255,255,255,.15);color:var(--tx);border-color:rgba(255,255,255,.32)}
+.lib-head{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:18px;align-items:center}
+.lib-head img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;display:block}
+@media(max-width:640px){.lib-head{grid-template-columns:minmax(0,1fr)}}
+.lib-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px}
+.gcard{display:grid;gap:8px;align-content:start;padding:10px;border-radius:14px;background:rgba(0,0,0,.22);border:1px solid var(--gb)}
+.gcard.on{border-color:rgba(245,197,66,.75);background:rgba(245,197,66,.06)}
+.gcard .bh{align-items:center}
+.gopen{display:block;width:100%;padding:0;border:0;background:none;border-radius:10px;overflow:hidden;cursor:zoom-in}
+.gcard img.cimg{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;display:block}
+.tb.sm{padding:0 14px}
+.lmodal{position:fixed;inset:0;z-index:50;background:rgba(4,6,12,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:grid;place-items:center;padding:16px}
+.lbox{width:min(980px,100%);max-height:100%;overflow:auto;display:grid;gap:12px;padding:16px}
+/* graphic mock-ups: one renderer, styled per video style */
+.gm{container-type:inline-size;position:relative;aspect-ratio:16/9;overflow:hidden;background:var(--bg);color:var(--fg);font-family:var(--ff);border-radius:10px;text-align:left;line-height:1.15}
+.gm .x{position:absolute}
+.gm .crd{background:var(--cd);border:max(1px,.3cqw) solid var(--cb);box-shadow:var(--sh);border-radius:var(--r);backdrop-filter:var(--blur,none);-webkit-backdrop-filter:var(--blur,none);transform:var(--tilt,none)}
+.gm .ac{color:var(--ac);text-shadow:var(--glow)}
+.gm .hv{font-weight:var(--fw)}
+.gm .sil{position:absolute;bottom:0;width:36%;fill:currentColor;opacity:.13}
+.gm .bar{height:1.3cqw;border-radius:1cqw;background:currentColor;opacity:.16;margin-top:1.3cqw}
+.gm .btn{display:inline-block;background:var(--ac);color:var(--on);padding:1.6cqw 3.4cqw;border-radius:var(--r);font-weight:var(--fw);box-shadow:var(--glow2,none)}
+.gm .num{display:inline-grid;place-items:center;width:5cqw;height:5cqw;border-radius:50%;background:var(--ac);color:var(--on);font-weight:var(--fw);font-size:2.8cqw;flex:none}
+.s-premium{--bg:linear-gradient(160deg,#f7f4ed,#e8e2d4);--fg:#141414;--ac:#a8820f;--on:#fff;--cd:#fff;--cb:transparent;--sh:0 1.5cqw 4cqw rgba(0,0,0,.13);--ff:Inter,sans-serif;--fw:800;--r:1.4cqw;--glow:none}
+.s-cinematic{--bg:radial-gradient(80% 90% at 70% 40%,#2c2213,#0a0805 70%);--fg:#f3ead7;--ac:#f5c542;--on:#140f02;--cd:rgba(255,255,255,.04);--cb:rgba(245,197,66,.55);--sh:0 0 3cqw rgba(245,197,66,.2);--ff:Inter,sans-serif;--fw:800;--r:1cqw;--glow:0 0 2cqw rgba(245,197,66,.65);--glow2:0 0 3cqw rgba(245,197,66,.5)}
+.s-iso{--bg:linear-gradient(160deg,#eef2ff,#dce4fb);--fg:#1d2340;--ac:#4f5ff0;--on:#fff;--cd:#fff;--cb:transparent;--sh:1.2cqw 1.2cqw 0 #bfc8ee;--ff:Inter,sans-serif;--fw:800;--r:1cqw;--glow:none;--tilt:perspective(80cqw) rotateX(16deg) rotateY(-14deg)}
+.s-glass{--bg:radial-gradient(60% 70% at 18% 18%,#2d4ea3,transparent 70%),radial-gradient(55% 60% at 92% 90%,rgba(124,58,237,.45),transparent 70%),#0b1633;--fg:#fff;--ac:#7dd3fc;--on:#06202e;--cd:rgba(255,255,255,.12);--cb:rgba(255,255,255,.28);--sh:0 2cqw 5cqw rgba(0,0,0,.35);--ff:Inter,sans-serif;--fw:700;--r:2cqw;--glow:none;--blur:blur(1.2cqw)}
+.s-whiteboard{--bg:#fbfbf7;--fg:#1f1f1f;--ac:#d62839;--on:#fff;--cd:transparent;--cb:#1f1f1f;--sh:none;--ff:Caveat,"Comic Sans MS",cursive;--fw:700;--r:255px 15px 225px 15px/15px 225px 15px 255px;--glow:none}
+.s-sketch{--bg:#fff5e1;--fg:#2b2b2b;--ac:#f97316;--on:#fff;--cd:#fffdf7;--cb:#2b2b2b;--sh:.7cqw .7cqw 0 #2b2b2b;--ff:Kalam,"Comic Sans MS",cursive;--fw:700;--r:1.6cqw;--glow:none}
+.s-whiteboard .crd,.s-sketch .crd{border-width:max(1.5px,.4cqw)}

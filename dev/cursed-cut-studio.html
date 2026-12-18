@@ -1,0 +1,700 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Cursed Cut Studio</title>
+<meta name="claude:search" content="A video editing studio dressed as a night-Tokyo pixel-art game. You clear five rooms in order, picking music, graphics, text and sound options for your video from animated hosts, then review the cut and approve the export. Also known as a gamified editing picker or style picks studio.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400;600;700&display=swap">
+<style>
+/* Layout: night-Tokyo hub map with a path of five districts; tapping one expands the host's domain and drops you into
+   their animated pixel room (scene canvas on top, dialogue, then the options for this video).
+   One deliberate dark 16-bit world: indigo night, cursed blue, neon pink, gold for XP and picks. */
+:root {
+  color-scheme: dark;
+  --night: #0d0b1f; --dusk: #1a1640; --ink: #2a2460; --text: #ece8ff; --dim: #a59fd0;
+  --cursed: #6a8cff; --neon: #ff4f9a; --gold: #ffcf4a; --ok: #5ee6a2; --danger: #ff6b5e;
+  --pixel: "Press Start 2P", ui-monospace, monospace; --body: "Pixelify Sans", ui-rounded, system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { background: var(--night); color: var(--text); font: 18px/1.35 var(--body); margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 12px 96px; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--night); }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.wrap { max-width: 1100px; margin: 0 auto; display: grid; gap: 14px; }
+.px { image-rendering: pixelated; image-rendering: crisp-edges; }
+.panel { background: var(--dusk); border: 4px solid var(--ink); box-shadow: 0 0 0 4px #07061a, inset 0 0 0 2px #3a3380; padding: 14px; min-width: 0; }
+h1, h2, h3, .label { font-family: var(--pixel); font-weight: 400; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(12px, 3vw, 20px); color: var(--gold); text-shadow: 3px 3px 0 #7a2b6a; }
+h2 { font-size: clamp(11px, 2.3vw, 15px); line-height: 1.5; }
+h3 { font-size: 10px; color: var(--dim); }
+.label { font-size: 9px; color: var(--dim); text-transform: uppercase; letter-spacing: .12em; line-height: 1.6; }
+.muted { color: var(--dim); }
+.hud { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+.grade { display: flex; gap: 10px; align-items: center; min-width: 0; }
+.badge { font-family: var(--pixel); font-size: 10px; background: var(--gold); color: #2a1a00; padding: 6px 8px; box-shadow: 3px 3px 0 #7a2b6a; white-space: nowrap; }
+.xp { flex: 1 1 220px; min-width: 0; }
+.bar { height: 14px; background: #07061a; border: 2px solid var(--ink); position: relative; }
+.bar > i { position: absolute; inset: 0 auto 0 0; background: repeating-linear-gradient(90deg, var(--cursed) 0 6px, #8fa8ff 6px 8px); transition: width .4s steps(8); }
+.bar.hp > i { background: repeating-linear-gradient(90deg, var(--neon) 0 6px, #ff8fbd 6px 8px); }
+.hud-btns { display: flex; gap: 8px; }
+.btn { background: #2b2470; border: 3px solid #5146c4; padding: 8px 12px; font-family: var(--pixel); font-size: 10px; box-shadow: 3px 3px 0 #07061a; line-height: 1.4; }
+.btn:hover { background: #3a31a0; } .btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #07061a; }
+.btn.gold { background: var(--gold); color: #2a1a00; border-color: #fff1b0; }
+.btn[disabled] { opacity: .45; cursor: not-allowed; }
+.sky { width: 100%; aspect-ratio: 16 / 6; display: block; border: 4px solid var(--ink); box-shadow: 0 0 0 4px #07061a; max-width: 100%; }
+.path { display: grid; gap: 10px; }
+.node { display: grid; grid-template-columns: auto 72px 1fr auto; gap: 12px; align-items: center; text-align: left; background: var(--dusk); border: 4px solid var(--ink); padding: 10px; box-shadow: 4px 4px 0 #07061a; min-width: 0; }
+.node .step { font-family: var(--pixel); font-size: 12px; color: var(--dim); width: 28px; text-align: center; }
+.node canvas { width: 72px; height: 72px; background: #120f30; }
+.node .name { font-family: var(--pixel); font-size: 10px; color: var(--gold); line-height: 1.5; }
+.node .host { font-size: 18px; }
+.node .st { font-family: var(--pixel); font-size: 8px; padding: 6px 8px; border: 2px solid var(--ink); white-space: nowrap; }
+.node.ready { border-color: var(--cursed); } .node.ready .st { color: var(--cursed); border-color: var(--cursed); animation: pulse 1.2s steps(2) infinite; }
+.node.cleared { border-color: var(--gold); } .node.cleared .st { color: var(--gold); border-color: var(--gold); }
+.node.locked { opacity: .5; } .node.working .st { color: var(--neon); border-color: var(--neon); }
+@keyframes pulse { 50% { opacity: .5; } }
+@media (max-width: 520px) { .node { grid-template-columns: 56px 1fr; } .node .step { display: none; } .node canvas { width: 56px; height: 56px; } .node .st { grid-column: 1 / -1; justify-self: start; } }
+.scene { width: 100%; aspect-ratio: 2 / 1; display: block; border: 4px solid var(--ink); box-shadow: 0 0 0 4px #07061a; max-width: 100%; cursor: pointer; background: #07061a; }
+.dialog { background: #07061a; border: 4px solid #e8e4ff; padding: 12px 14px; min-height: 92px; position: relative; font-size: 19px; cursor: pointer; }
+.dialog .who { font-family: var(--pixel); font-size: 9px; color: var(--gold); margin-bottom: 8px; }
+.dialog .next { position: absolute; right: 10px; bottom: 6px; font-family: var(--pixel); font-size: 9px; color: var(--gold); animation: pulse 1s steps(2) infinite; }
+.quest { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.slot { display: grid; gap: 10px; }
+details.slot > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: auto 1fr auto auto; gap: 12px; align-items: center; }
+details.slot > summary::-webkit-details-marker { display: none; }
+details.slot > summary .mini { width: 64px; aspect-ratio: 16 / 9; object-fit: cover; border: 2px solid var(--ink); background: #07061a; display: block; }
+details.slot > summary .chev { font-family: var(--pixel); font-size: 10px; color: var(--gold); transition: transform .15s; }
+details.slot[open] > summary .chev { transform: rotate(90deg); }
+details.slot > summary .now { font-size: 15px; color: var(--dim); }
+details.slot:not([open]) { padding-block: 10px; }
+.chip { font-family: var(--pixel); font-size: 8px; padding: 4px 6px; border: 2px solid var(--ink); white-space: nowrap; }
+.chip.on { color: var(--gold); border-color: var(--gold); }
+.nextup { border-color: var(--gold); display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; }
+.nextup .label { color: var(--gold); }
+.lockfab { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 15; display: flex; gap: 10px; align-items: center;
+  background: #07061a; border: 3px solid var(--gold); box-shadow: 4px 4px 0 #7a2b6a; padding: 8px 10px; max-width: calc(100% - 32px); }
+.lockfab .muted { font-size: 15px; white-space: nowrap; }
+.skip { position: absolute; right: 10px; top: 8px; font-family: var(--pixel); font-size: 8px; background: none; border: 2px solid var(--ink); color: var(--dim); padding: 4px 6px; }
+.lockbar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+.lockbar.locked { border-color: var(--gold); }
+.defb { justify-self: start; font-family: var(--pixel); font-size: 8px; line-height: 1.5; border: 2px solid var(--cursed); color: var(--cursed); padding: 3px 6px; }
+.btn[disabled].gold { opacity: .8; }
+@media (max-width: 520px) { details.slot > summary { grid-template-columns: 1fr auto auto; } details.slot > summary .mini { display: none; } }
+.slot-top { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; justify-content: space-between; }
+.opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 10px; }
+.opt { background: #120f30; border: 3px solid var(--ink); padding: 10px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.opt.picked { border-color: var(--gold); box-shadow: 0 0 0 2px #7a5a00, 0 0 18px rgba(255, 207, 74, .25); }
+.opt .t { font-weight: 700; } .opt .d { font-size: 15px; color: var(--dim); }
+.opt.rec { border-color: #8a6a14; }
+.recb { justify-self: start; font-family: var(--pixel); font-size: 8px; line-height: 1.5; background: var(--gold); color: #2a1a00; padding: 4px 6px; box-shadow: 2px 2px 0 #7a2b6a; }
+.why { font-size: 15px; color: var(--gold); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.thumb, .opt video { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border: 2px solid var(--ink); background: #07061a; display: block; max-width: 100%; }
+textarea, input[type=text] { width: 100%; background: #07061a; color: var(--text); border: 2px solid var(--ink); padding: 8px; font: 16px/1.3 var(--body); }
+.line { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 2px dashed var(--ink); }
+.line:last-child { border-bottom: 0; }
+.line input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--gold); }
+.final video { width: 100%; border: 4px solid var(--ink); background: #000; display: block; max-width: 100%; }
+.notes { display: grid; gap: 6px; } .note { display: grid; grid-template-columns: auto 1fr; gap: 10px; font-size: 16px; }
+.note b { font-family: var(--pixel); font-size: 9px; color: var(--gold); padding-top: 4px; }
+.empty { text-align: center; padding: 22px 14px; display: grid; gap: 10px; justify-items: center; }
+#domain { position: fixed; inset: 0; z-index: 30; width: 100%; height: 100%; cursor: pointer; }
+.toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--gold); color: #2a1a00; font-family: var(--pixel); font-size: 10px; padding: 10px 14px; box-shadow: 4px 4px 0 #7a2b6a; z-index: 40; max-width: calc(100% - 32px); line-height: 1.5; }
+@media (prefers-reduced-motion: reduce) { .node.ready .st, .dialog .next { animation: none; } .bar > i { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header class="panel hud">
+    <div class="grade"><span class="badge" id="gradeBadge">GRADE 4</span><h1>CURSED CUT STUDIO</h1></div>
+    <div class="xp"><div class="label" id="xpLabel">Cursed energy 0</div><div class="bar"><i id="xpBar" style="width:0%"></i></div></div>
+    <div class="hud-btns"><button class="btn" id="mapBtn" hidden>Map</button><button class="btn" id="sndBtn">Sound on</button></div>
+  </header>
+  <main id="view"></main>
+</div>
+<canvas id="domain" class="px" hidden aria-hidden="true"></canvas>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script>
+// ═════════ the cast: original 16-bit sorcerers (drawn in code) ═════════
+const CAST = {
+  music:    { name: "Rin", title: "the Selector", place: "Golden Gai · underground record bar", domain: "Endless Encore",
+              col: "#ff3b5c", col2: "#ffcf4a", skin: "#e8b48f", hair: "#111018", streak: "#ff3b5c", coat: "#1c1222",
+              hello: ["Welcome to my booth. Every section of your video needs its own heartbeat.", "Watch your hook cut to each track, then pick one per section. The beat sets the camera for everything after."] },
+  graphics: { name: "Kage", title: "the Painter", place: "Harajuku · ink atelier", domain: "Shadow Canvas",
+              col: "#3a2a1c", col2: "#ffcf4a", skin: "#d9a57c", hair: "#2b1d12", coat: "#efe7d6", ink: "#0b0b14",
+              hello: ["My shadow paints the ideas you speak.", "For each moment I painted two or three concepts. Pick one, or tell me what to repaint."] },
+  text:     { name: "Kiri", title: "the Archivist", place: "Jimbocho · floating archive", domain: "Library of a Thousand Lines",
+              col: "#6a8cff", col2: "#efe2bf", skin: "#f1c9a5", hair: "#22305e", coat: "#20234f",
+              hello: ["Every word you said is on my scrolls.", "Choose how your captions move, how many there are, and which lines make the cut."] },
+  sfx:      { name: "Oto", title: "the Listener", place: "Akihabara · speaker shrine", domain: "Resonant Void",
+              col: "#2ee6c8", col2: "#6a8cff", skin: "#f3d2b3", hair: "#1fa3a0", coat: "#151a3d",
+              hello: ["Shh. I hear every whoosh before it lands.", "Each sound plays on the real moment in your video. Pick what hits right."] },
+  final:    { name: "Ryo", title: "the Unbeaten", place: "Tokyo Tower · observation deck", domain: "Infinite Premiere",
+              col: "#ffcf4a", col2: "#ff4f9a", skin: "#f2cfb0", hair: "#141418", coat: "#0b0b1e", hat: "#7a5a2e",
+              hello: ["The Export Curse is outside the glass. It feeds on every unfinished room.", "Watch the cut, pin notes to the exact second, then open the domain and finish it."] },
+};
+const ORDER = ["music", "graphics", "text", "sfx", "final"];
+// what each room will ask you, shown as a peek while it's locked
+const PEEK = {
+  music: ["A track per section (hook, middle, outro), each auditioned as your own video cut to that track's beat", "How often things change: every 1, 2, 3, 4 or 8 beats, or big moments only"],
+  graphics: ["Graphic style: how things are drawn (Engine Cinematic, whiteboard, sketchnote, isometric and more)", "Colour palette, applied to whichever style you pick", "Light behind the graphics: lens flare, light leak or none", "How much of the video is graphics"],
+  text: ["Font: a few type families shown on your footage", "Key-word colour and size / weight", "Animation: rise from blur, word-by-word punch, typewriter or slide", "Placement: left third, lower third or centre", "How much text: dense, key lines only, or dense hook then lighter", "Which 3-4 lines get the big League Gothic slam"],
+  sfx: ["A sound for each job from your pack (whoosh, push-in, word tick, gold word, number pop, slam, landing, line draw, riser, transition), each heard on the real moment in your video", "Overall loudness: subtle, punchy or loud (phone-checked either way)"],
+  final: ["The full preview of your video", "Notes pinned to the exact second, which send changes back to the right room", "Quick sliders: camera motion, music level, SFX level", "The Export Curse boss: beat it to approve the final export"],
+};
+// typical minutes for Claude to build each room after the previous one is cleared (measured on this Mac, 2026-11-17)
+const TYPICAL = { music: 10, graphics: 35, text: 12, sfx: 15, final: 8, export: 60 };
+
+const shade = (hex, amt) => { const n = parseInt(hex.slice(1), 16); const c = s => Math.max(0, Math.min(255, (n >> s & 255) + amt)); return `rgb(${c(16)},${c(8)},${c(0)})`; };
+// One sprite = 32x32 grid, drawn at (ox, oy) with pixel size k. state: idle | talk | act | cheer
+function drawHost(g, id, ox, oy, k, t, state = "idle", bpm = 97) {
+  const c = CAST[id], beat = 60000 / bpm;
+  const jump = state === "cheer" ? -Math.abs(Math.sin(t / 120)) * 4 : 0;
+  const bob = (id === "music" || id === "sfx") ? (Math.floor(t / (beat / 2)) % 2) : (Math.floor(t / 520) % 2);
+  const y0 = oy + (bob + jump) * k;
+  const R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(ox + x * k, y0 + y * k, w * k, h * k); };
+  const blink = (Math.floor(t / 170) % 24) === 0, talk = state === "talk" && Math.floor(t / 110) % 2;
+  // legs + body
+  R(12, 28, 3, 4, "#0e0d1c"); R(17, 28, 3, 4, "#0e0d1c");
+  if (id === "final") { const fl = Math.sin(t / 260) * 1.5; R(8, 18, 16, 11, c.coat); R(7 - fl, 22, 3, 8, c.coat); R(22 + fl, 22, 3, 8, c.coat); R(15, 18, 2, 10, c.col); }
+  else if (id === "graphics") { R(9, 18, 14, 11, c.coat); R(9, 24, 14, 2, c.ink); R(10, 26, 3, 3, c.ink); R(15, 18, 2, 6, "#b88f3a"); }
+  else if (id === "music") { R(9, 18, 14, 11, c.coat); R(7, 18, 2, 12, c.col); R(23, 18, 2, 12, c.col); R(14, 19, 4, 3, c.col2); }
+  else { R(9, 18, 14, 11, c.coat); R(9, 18, 14, 2, shade(c.coat, 30)); R(15, 20, 2, 8, c.col); }
+  // arms: act = working the room; work = building it (faster, bigger); beckon = waving you in
+  const swing = state === "act" ? Math.sin(t / 140) * 2 : state === "work" ? Math.sin(t / 70) * 3 : 0;
+  if (state === "beckon") { const w = Math.sin(t / 160) > 0 ? -2 : 0; R(6, 20, 3, 7, c.coat); R(6, 27, 3, 2, c.skin); R(23, 13 + w, 3, 8, c.coat); R(23, 11 + w, 3, 2, c.skin); }
+  else if (state === "work" && (id === "sfx" || id === "final")) {
+    if (id === "sfx") { R(6, 12, 3, 9, c.coat); R(23, 12, 3, 9, c.coat); R(7, 10, 2, 2, c.skin); R(23, 10, 2, 2, c.skin); }
+    else { R(7, 22, 18, 3, c.coat); R(13, 21, 6, 2, c.skin); } }
+  else if (state === "work" && id === "text") { const u = Math.sin(t / 90) * 2; R(6, 12 + u, 3, 9, c.coat); R(23, 12 - u, 3, 9, c.coat); R(6, 10 + u, 3, 2, c.skin); R(23, 10 - u, 3, 2, c.skin); }
+  else
+  if (id === "music") { R(6, 20 - (state === "work" ? swing : 0), 3, 6, c.coat); R(23, 20 + swing, 3, 6, c.coat); R(23, 26 + swing, 3, 2, c.skin); R(6, 26, 3, 2, c.skin); }
+  else if (id === "graphics") { R(6, 20, 3, 7, c.coat); R(23, 19 + swing, 3, 7, c.coat); R(25, 6 + swing, 2, 20, "#9a6b33"); R(24, 3 + swing, 4, 4, c.ink); R(24, 2 + swing, 4, 1, c.col2); }
+  else { R(6, 20, 3, 7, c.coat); R(23, 20 + swing, 3, 7, c.coat); R(6, 27, 3, 2, c.skin); R(23, 27 + swing, 3, 2, c.skin); }
+  // head
+  R(11, 7, 10, 11, c.skin); R(10, 10, 1, 4, c.skin); R(21, 10, 1, 4, c.skin);
+  R(14, 16, 4, talk ? 2 : 1, talk ? "#5a1f2a" : shade(c.skin, -35));
+  // eyes per host (sleeping: everyone's eyes shut)
+  if (state === "sleep") { R(12, 12, 3, 1, "#1b1b2e"); R(17, 12, 3, 1, "#1b1b2e"); }
+  else if (id === "sfx") { R(12, 12, 3, 1, "#1b1b2e"); R(17, 12, 3, 1, "#1b1b2e"); }                               // eyes closed, listening
+  else if (id === "final") { R(12, 12, 3, 1, "#1b1b2e"); R(17, 12, 3, 1, "#1b1b2e"); R(13, 16, 6, 1, shade(c.skin, -45)); } // calm closed-eye smile
+  else if (id === "text") { R(12, 11, 3, 3, c.col2); R(17, 11, 3, 3, c.col2); R(15, 12, 2, 1, c.col2); R(13, 12, 1, blink ? 1 : 1, "#1b1b2e"); R(18, 12, 1, 1, "#1b1b2e"); }
+  else { R(13, 12, 2, blink ? 1 : 2, "#1b1b2e"); R(17, 12, 2, blink ? 1 : 2, "#1b1b2e"); R(13, 12, 1, 1, c.col); R(17, 12, 1, 1, c.col); }
+  // hair / hats
+  const H = c.hair;
+  if (id === "music") { R(10, 4, 12, 4, H); [[9,2],[12,0],[15,1],[18,0],[21,2]].forEach(([x, y]) => R(x, y, 2, 5, H)); R(18, 1, 2, 5, c.streak); R(10, 7, 2, 4, H); R(20, 7, 2, 3, H); }
+  if (id === "graphics") { R(10, 4, 12, 5, H); R(11, 8, 10, 1, H); R(20, 8, 2, 4, H); const sw = Math.sin(t / 400); R(21 + sw, 12, 2, 4, H); R(22 + sw, 16, 2, 4, H); R(22 + sw, 20, 2, 3, H); R(22 + sw, 23, 2, 1, c.col2); }
+  if (id === "text") { R(10, 4, 12, 5, H); R(9, 7, 3, 8, H); R(20, 7, 3, 8, H); R(12, 8, 8, 1, H); R(8, 19, 16, 1, "#b88f3a"); for (let i = 0; i < 4; i++) R(9 + i * 4, 18, 2, 3, c.col2); }
+  if (id === "sfx") { R(10, 4, 12, 4, H); R(11, 2, 3, 3, H); R(16, 1, 4, 4, H); R(10, 7, 2, 3, H); R(20, 7, 2, 3, H);
+    R(7, 9, 4, 7, "#2b2470"); R(21, 9, 4, 7, "#2b2470"); R(9, 3, 14, 2, "#2b2470"); R(8, 11, 2, 3, c.col); R(22, 11, 2, 3, c.col); }
+  if (id === "final") { R(10, 5, 12, 3, H); R(10, 7, 2, 4, H); R(20, 7, 2, 4, H); R(5, 4, 22, 2, c.hat); R(9, 2, 14, 2, c.hat); R(12, 1, 8, 1, c.hat); R(5, 5, 22, 1, shade(c.hat, -30)); }
+  // state effects
+  const P_ = (x, y, w, h, col, a = 1) => { g.globalAlpha = a; g.fillStyle = col; g.fillRect(ox + x * k, oy + y * k, w * k, h * k); g.globalAlpha = 1; };
+  if (state === "sleep") { for (let i = 0; i < 3; i++) { const u = ((t / 1800 + i / 3) % 1); const zx = 22 + u * 6, zy = 6 - u * 8; P_(zx, zy, 3, 1, "#cfd6ff", 1 - u); P_(zx + 2, zy + 1, 1, 1, "#cfd6ff", 1 - u); P_(zx, zy + 2, 3, 1, "#cfd6ff", 1 - u); } }
+  if (state === "work") {
+    for (let i = 0; i < 12; i++) { const a = t / 300 + i / 12 * 6.283; P_(16 + Math.cos(a) * 13, 30 + Math.sin(a) * 2.2, 1, 1, i % 3 ? c.col : c.col2, .5 + .5 * Math.sin(t / 150 + i)); } // summoning circle
+    if (id === "music") for (let i = 0; i < 4; i++) { const u = ((t / 900 + i / 4) % 1); P_(8 + i * 5 + Math.sin(u * 8) * 2, 18 - u * 18, 2, 3, i % 2 ? c.col2 : c.col, 1 - u); P_(10 + i * 5 + Math.sin(u * 8) * 2, 16 - u * 18, 1, 3, i % 2 ? c.col2 : c.col, 1 - u); }
+    if (id === "graphics") for (let i = 0; i < 6; i++) { const u = ((t / 700 + i / 6) % 1); P_(26 + u * 5 + i, 4 + u * 20, 1, 1, i === 2 ? c.col2 : c.ink, 1 - u); }
+    if (id === "text") for (let i = 0; i < 6; i++) { const a = t / 260 + i * 1.05; P_(16 + Math.cos(a) * 12 - 1, 12 + Math.sin(a) * 9, 3, 4, c.col2); P_(16 + Math.cos(a) * 12, 13 + Math.sin(a) * 9, 1, 1, "#ff3b5c"); }
+    if (id === "sfx") for (let r = 0; r < 3; r++) { const u = ((t / 700 + r / 3) % 1); const rr = 4 + u * 12; g.strokeStyle = c.col; g.globalAlpha = 1 - u; g.lineWidth = k; g.strokeRect(ox + (16 - rr) * k, oy + (12 - rr * .7) * k, rr * 2 * k, rr * 1.4 * k); g.globalAlpha = 1; }
+    if (id === "final") { const p = (Math.sin(t / 400) + 1) / 2; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + t / 900; P_(16 + Math.cos(a) * (8 + p * 6), 14 + Math.sin(a) * (8 + p * 6), 1, 1, c.col, .4 + .6 * p); } }
+  }
+  if (state === "cheer") for (let i = 0; i < 6; i++) { const u = ((t / 800 + i / 6) % 1); P_(4 + i * 5, 2 + u * 6, 1, 1, i % 2 ? "#ffcf4a" : c.col, 1 - u); }
+  // aura sparks (active)
+  g.fillStyle = c.col; g.globalAlpha = state === "sleep" ? .15 : .6;
+  for (let i = 0; i < 6; i++) { const a = t / 500 + i * 1.05; g.fillRect(ox + (16 + Math.cos(a) * 14) * k, y0 + (17 + Math.sin(a * 1.4) * 13) * k, k, k); }
+  g.globalAlpha = 1;
+}
+
+// ═════════ rooms: animated pixel interiors (320x160 scene) ═════════
+const SW = 320, SH = 160;
+function sceneMusic(g, t, bpm) {
+  const beat = 60000 / bpm, ph = (t % beat) / beat, kick = 1 - ph;
+  g.fillStyle = "#2a1410"; g.fillRect(0, 0, SW, SH);
+  for (let y = 0; y < 110; y += 6) for (let x = (y / 6) % 2 ? 0 : 7; x < SW; x += 14) { g.fillStyle = (x * 7 + y) % 5 ? "#3d1c16" : "#4a231b"; g.fillRect(x, y, 13, 5); }
+  g.fillStyle = "#ff3b5c"; g.globalAlpha = .55 + .45 * kick; g.font = "10px 'Press Start 2P', monospace"; g.fillText("ENCORE", 128, 22); g.globalAlpha = 1;
+  g.fillStyle = "#1a0f14"; g.fillRect(20, 30, 70, 70); for (let r = 0; r < 4; r++) for (let i = 0; i < 9; i++) { g.fillStyle = ["#ff3b5c", "#ffcf4a", "#6a8cff", "#ece8ff"][(r + i) % 4]; g.fillRect(24 + i * 7, 34 + r * 17, 5, 14); }
+  [[232, 46], [276, 46]].forEach(([x, y]) => { g.fillStyle = "#0e0a12"; g.fillRect(x, y, 34, 64); const s = 10 + kick * 3; g.fillStyle = "#2b2470"; g.fillRect(x + 17 - s / 2, y + 36 - s / 2, s, s); g.fillStyle = "#6a8cff"; g.fillRect(x + 15, y + 34, 4, 4); g.fillStyle = "#2b2470"; g.fillRect(x + 12, y + 8, 10, 10); });
+  g.fillStyle = "#4a2b18"; g.fillRect(0, 110, SW, 50); g.fillStyle = "#5a3520"; for (let x = 0; x < SW; x += 20) g.fillRect(x, 110, 1, 50);
+  g.fillStyle = "#16101e"; g.fillRect(130, 100, 110, 30); g.fillStyle = "#ffcf4a"; g.fillRect(130, 100, 110, 2);
+  [[150, 106], [205, 106]].forEach(([x, y], i) => { g.fillStyle = "#0b0b14"; g.beginPath(); g.arc(x, y + 8, 12, 0, 7); g.fill(); g.fillStyle = "#ff3b5c"; const a = t / (i ? 240 : 300); g.fillRect(x + Math.cos(a) * 7 - 1, y + 8 + Math.sin(a) * 7 - 1, 2, 2); });
+  for (let i = 0; i < 6; i++) { const u = ((t / 2400 + i / 6) % 1); g.fillStyle = i % 2 ? "#ffcf4a" : "#ff3b5c"; g.globalAlpha = 1 - u; g.fillRect(150 + i * 14 + Math.sin(u * 9 + i) * 6, 96 - u * 70, 3, 4); g.fillRect(153 + i * 14 + Math.sin(u * 9 + i) * 6, 92 - u * 70, 1, 4); }
+  g.globalAlpha = 1;
+}
+let inkStrokes = [];
+function sceneGraphics(g, t) {
+  g.fillStyle = "#e9e1cf"; g.fillRect(0, 0, SW, SH);
+  for (let x = 0; x < SW; x += 40) { g.fillStyle = "#c9bea4"; g.fillRect(x, 0, 3, 110); } for (let y = 0; y < 110; y += 28) { g.fillStyle = "#c9bea4"; g.fillRect(0, y, SW, 2); }
+  g.fillStyle = "#3a2a1c"; g.fillRect(0, 110, SW, 50); g.fillStyle = "#4a3726"; for (let x = 0; x < SW; x += 32) g.fillRect(x, 110, 30, 50);
+  g.fillStyle = "#6b4a2a"; g.fillRect(186, 20, 4, 110); g.fillRect(268, 20, 4, 110); g.fillStyle = "#fffaf0"; g.fillRect(176, 18, 106, 74); g.fillStyle = "#0b0b14"; g.fillRect(176, 18, 106, 2);
+  if (Math.random() < (current && status(current) === "working" ? .7 : .25)) inkStrokes.push({ x: 186 + Math.random() * 86, y: 26 + Math.random() * 58, w: 3 + Math.random() * 18, a: 1, gold: Math.random() < .15 });
+  inkStrokes = inkStrokes.slice(-90); inkStrokes.forEach(s => { s.a = Math.max(.25, s.a - .002); g.globalAlpha = s.a; g.fillStyle = s.gold ? "#ffcf4a" : "#0b0b14"; g.fillRect(s.x, s.y, s.w, 2); }); g.globalAlpha = 1;
+  [[30, 118], [46, 122], [62, 118]].forEach(([x, y], i) => { g.fillStyle = "#1b1b2e"; g.fillRect(x, y, 10, 8); g.fillStyle = i === 1 ? "#ffcf4a" : "#0b0b14"; g.fillRect(x + 2, y - 1, 6, 2); });
+  const fx = (t / 30) % (SW + 60) - 30; g.fillStyle = "#0b0b14"; g.globalAlpha = .55; g.fillRect(fx, 132, 16, 6); g.fillRect(fx + 14, 128, 6, 6); g.fillRect(fx - 6, 130, 7, 3); g.fillRect(fx + 2, 138, 2, 4); g.fillRect(fx + 11, 138, 2, 4); g.globalAlpha = 1;
+}
+function sceneText(g, t) {
+  g.fillStyle = "#121433"; g.fillRect(0, 0, SW, SH);
+  [[0, 70], [250, 70]].forEach(([x, w]) => { for (let y = 8; y < 110; y += 20) { g.fillStyle = "#3a2a1c"; g.fillRect(x, y + 16, w, 3); for (let b = 0; b < w; b += 6) { g.fillStyle = ["#6a8cff", "#ff4f9a", "#ffcf4a", "#5ee6a2", "#a27dff"][(b + y) % 5]; g.fillRect(x + b, y + 4, 5, 12); } } });
+  g.fillStyle = "#1c1f4a"; g.fillRect(0, 110, SW, 50); g.fillStyle = "#24285a"; for (let x = 0; x < SW; x += 16) g.fillRect(x, 110, 1, 50);
+  for (let i = 0; i < 16; i++) { const a = t / 1400 + i * .39, r = 34 + (i % 4) * 10; const x = 160 + Math.cos(a) * r * 1.6, y = 62 + Math.sin(a) * r * .55; g.fillStyle = "#efe2bf"; g.fillRect(x, y, 8, 10); g.fillStyle = i % 3 ? "#ff3b5c" : "#6a8cff"; g.fillRect(x + 2, y + 3, 4, 1); g.fillRect(x + 2, y + 6, 3, 1); }
+  g.fillStyle = "#ffcf4a"; g.globalAlpha = .5 + .5 * Math.sin(t / 300); g.fillRect(150, 10, 20, 2); g.globalAlpha = 1;
+}
+function sceneSfx(g, t) {
+  g.fillStyle = "#081020"; g.fillRect(0, 0, SW, SH);
+  for (let r = 0; r < 5; r++) { const u = ((t / 1600 + r / 5) % 1); g.strokeStyle = "#2ee6c8"; g.globalAlpha = (1 - u) * .7; g.lineWidth = 2; g.strokeRect(160 - u * 150, 66 - u * 60, u * 300, u * 120); }
+  g.globalAlpha = 1; g.fillStyle = "#ff3b5c"; g.fillRect(70, 18, 180, 8); g.fillRect(84, 34, 152, 5); g.fillRect(96, 26, 8, 90); g.fillRect(216, 26, 8, 90);
+  [[10, 50], [46, 50], [262, 50], [298, 50]].forEach(([x, y], i) => { g.fillStyle = "#11152e"; g.fillRect(x, y, 30, 60); for (let k = 0; k < 6; k++) { const lv = (Math.sin(t / 90 + i * 2 + k) + 1) / 2; g.fillStyle = k > 3 ? "#ff3b5c" : "#2ee6c8"; g.globalAlpha = lv > k / 6 ? 1 : .15; g.fillRect(x + 6, y + 50 - k * 8, 18, 6); } g.globalAlpha = 1; });
+  g.fillStyle = "#0e1428"; g.fillRect(0, 116, SW, 44); g.fillStyle = "#16203e"; for (let x = 0; x < SW; x += 24) g.fillRect(x, 116, 22, 44);
+}
+function sceneFinal(g, t, hp) {
+  const sky = g.createLinearGradient(0, 0, 0, 120); sky.addColorStop(0, "#07061a"); sky.addColorStop(1, "#2d1650"); g.fillStyle = sky; g.fillRect(0, 0, SW, SH);
+  for (let i = 0; i < 70; i++) { const x = (i * 53) % SW, y = 70 + (i * 29) % 40; g.fillStyle = i % 4 ? "#ffcf4a" : "#ff4f9a"; g.globalAlpha = .4 + .4 * ((Math.floor(t / 500) + i) % 2); g.fillRect(x, y, 2, 2); } g.globalAlpha = 1;
+  if (hp > 0) { // the Export Curse, outside the glass: bigger the more rooms are unfinished
+    const s = .6 + hp * .12, cx = 230, cy = 60 + Math.sin(t / 500) * 4; g.save(); g.translate(cx, cy); g.scale(s, s);
+    g.fillStyle = "#5a1f5e"; g.fillRect(-22, -26, 44, 50); g.fillRect(-30, -14, 60, 26);
+    for (let i = 0; i < 6; i++) { const a = -2.6 + i * .5 + Math.sin(t / 300 + i) * .2; g.fillRect(Math.cos(a) * 26 - 3, Math.sin(a) * 26 - 3, 6, 6); g.fillRect(Math.cos(a) * 36 - 2, Math.sin(a) * 36 - 2, 4, 4); }
+    g.fillStyle = "#ff4f9a"; g.fillRect(-12, -10, 7, 6); g.fillRect(5, -10, 7, 6); g.fillStyle = "#07061a"; for (let x = -10; x < 12; x += 4) g.fillRect(x, 6, 2, 5);
+    g.fillStyle = "#efe2bf"; for (let i = 0; i < 5; i++) g.fillRect(-26 + i * 12, 22 + (i % 2) * 3, 8, 10); g.restore(); }
+  else { g.fillStyle = "#ffcf4a"; for (let i = 0; i < 14; i++) { const a = i / 14 * 6.28 + t / 900; g.fillRect(230 + Math.cos(a) * 30, 60 + Math.sin(a) * 30, 3, 3); } }
+  g.fillStyle = "#1a1640"; g.fillRect(0, 0, SW, 6); g.fillRect(0, 116, SW, 44); for (let x = 0; x < SW; x += 64) g.fillRect(x, 0, 4, 120);
+  g.fillStyle = "#26205a"; for (let x = 0; x < SW; x += 20) g.fillRect(x, 116, 18, 44);
+  g.fillStyle = "#0b0b1e"; g.fillRect(24, 70, 70, 40); g.fillStyle = "#6a8cff"; g.globalAlpha = .6 + .2 * Math.sin(t / 200); g.fillRect(28, 74, 62, 32); g.globalAlpha = 1;
+}
+const SCENES = { music: sceneMusic, graphics: sceneGraphics, text: sceneText, sfx: sceneSfx, final: sceneFinal };
+const HOST_AT = { music: [176, 64], graphics: [110, 64], text: [144, 64], sfx: [144, 60], final: [110, 64] };
+
+// ═════════ skyline + domain expansion ═════════
+function drawSky(cv, t, cleared) {
+  const W = 320, H = 120, g = cv.getContext("2d"); cv.width = W; cv.height = H; g.imageSmoothingEnabled = false;
+  const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, "#07061a"); sky.addColorStop(.7, "#1d1650"); sky.addColorStop(1, "#3b1d5e"); g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 60; i++) { g.fillStyle = (Math.floor(t / 400 + i) % 7) ? "#cfd6ff" : "#5d63a8"; g.fillRect((i * 97) % W, (i * 53) % 55, 1, 1); }
+  g.fillStyle = "#fff6d8"; g.fillRect(260, 12, 12, 12); g.fillStyle = "#1d1650"; g.fillRect(264, 12, 8, 8);
+  const rnd = s => { const x = Math.sin(s * 999) * 10000; return x - Math.floor(x); };
+  for (let layer = 0; layer < 2; layer++) { let x = -4;
+    while (x < W) { const w = 12 + rnd(x + layer * 7) * 22 | 0, h = (layer ? 30 : 48) + rnd(x * 3 + layer) * (layer ? 30 : 34) | 0;
+      g.fillStyle = layer ? "#0b0920" : "#17133b"; g.fillRect(x, H - h, w, h);
+      for (let wy = H - h + 4; wy < H - 4; wy += 5) for (let wx = x + 2; wx < x + w - 2; wx += 4) if (rnd(wx * 7 + wy * 3 + layer) > (layer ? .55 : .7)) { g.fillStyle = rnd(wx + wy) > .8 ? "#ff4f9a" : "#ffcf4a"; g.globalAlpha = layer ? .9 : .5; g.fillRect(wx, wy, 2, 2); g.globalAlpha = 1; }
+      x += w + 2; } }
+  const tx = 228, col = cleared ? "#ffcf4a" : "#ff5a3c"; g.fillStyle = col;
+  for (let y = 30; y < H; y++) { const half = Math.max(1, (y - 30) * .22 | 0); g.fillRect(tx - half, y, 1, 1); g.fillRect(tx + half, y, 1, 1); if (y % 9 === 0) g.fillRect(tx - half, y, half * 2 + 1, 1); }
+  g.fillRect(tx, 18, 1, 12);
+  for (let i = 0; i < 18; i++) { const a = t / 900 + i; g.fillStyle = i % 3 ? "#6a8cff" : "#a27dff"; g.globalAlpha = .4 + .3 * Math.sin(a * 2); g.fillRect((i * 37 + t / 40) % W | 0, H - 8 - (Math.sin(a) * 20 + 20 | 0), 2, 2); }
+  g.globalAlpha = 1;
+}
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function expandDomain(id, done) {
+  if (reduced) return done();
+  const c = CAST[id], cv = document.getElementById("domain"), g = cv.getContext("2d");
+  cv.width = 320; cv.height = Math.round(320 * innerHeight / innerWidth); cv.hidden = false; const W = cv.width, H = cv.height, T0 = performance.now(), D = 2100;
+  blip([196, 262, 330, 392, 523, 659, 784], .07, "sawtooth"); setTimeout(() => blip([1046, 1318, 1568], .12), 1100);
+  let ended = false; const finish = () => { if (ended) return; ended = true; cv.hidden = true; cv.onclick = null; done(); }; cv.onclick = finish;
+  (function frame(now) { if (ended) return; const u = (now - T0) / D;
+    g.fillStyle = "#000"; g.fillRect(0, 0, W, H);
+    if (u > .08) { for (let r = 0; r < 9; r++) { const rad = ((u - .08) * 260 + r * 26) % 260; g.strokeStyle = r % 2 ? c.col : c.col2; g.globalAlpha = Math.max(0, 1 - rad / 260); g.lineWidth = 3; g.beginPath(); g.arc(W / 2, H / 2, rad, 0, 7); g.stroke(); }
+      g.globalAlpha = .8; for (let i = 0; i < 24; i++) { const a = i / 24 * 6.28 + u * 2; g.fillStyle = c.col; g.fillRect(W / 2 + Math.cos(a) * u * 220, H / 2 + Math.sin(a) * u * 220, 3, 3); } g.globalAlpha = 1; }
+    g.textAlign = "center"; g.fillStyle = "#fff"; g.font = "8px 'Press Start 2P', monospace";
+    if (u > .25) g.fillText("DOMAIN EXPANSION", W / 2, H / 2 - 22);
+    if (u > .4) { g.fillStyle = c.col2; g.font = "10px 'Press Start 2P', monospace"; const s = c.domain.toUpperCase(); g.fillText(s.slice(0, Math.min(s.length, Math.floor((u - .4) * 60))), W / 2, H / 2 + 2); }
+    if (u > .3) drawHost(g, id, W / 2 - 32, H / 2 + 14, 2, now, "act");
+    if (u > .82) { g.fillStyle = "#fff"; g.globalAlpha = Math.min(1, (u - .82) * 6) * (1 - Math.max(0, (u - .92) * 12)); g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
+    g.textAlign = "left"; if (u >= 1) return finish(); requestAnimationFrame(frame); })(T0);
+}
+
+// ═════════ chiptune ═════════
+let AC = null, SOUND = true; try { SOUND = localStorage.getItem("ccs-sound") !== "off"; } catch (e) {}
+function blip(notes = [660], dur = .07, type = "square") { if (!SOUND) return; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+  notes.forEach((f, i) => { const o = AC.createOscillator(), v = AC.createGain(); o.type = type; o.frequency.value = f; v.gain.value = .05; v.gain.setTargetAtTime(0, AC.currentTime + i * dur + dur * .7, .02); o.connect(v).connect(AC.destination); o.start(AC.currentTime + i * dur); o.stop(AC.currentTime + (i + 1) * dur + .05); }); } catch (e) {} }
+const SFX_PICK = () => blip([880, 1320]), SFX_NAV = () => blip([520], .05), SFX_LEVEL = () => blip([523, 659, 784, 1046], .09), SFX_CLEAR = () => blip([392, 523, 659, 784, 1046, 1318], .08);
+
+// ═════════ state ═════════
+let db = null, vidId = null, ep = null, rooms = {}, picks = {}, career = 0, current = null, hostState = "idle", hostStateUntil = 0;
+let unsubs = [];
+const XP_PICK = 25, XP_NOTE = 10, XP_CLEAR = 100;
+const GRADES = [[0, "GRADE 4"], [150, "GRADE 3"], [400, "GRADE 2"], [800, "GRADE 1"], [1300, "SPECIAL GRADE"]];
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const blob = id => "/_blob/" + id;
+const P = id => (picks[id] && picks[id].slots) || {};
+function slotDone(room, s) { const p = P(room)[s.id] || {}; return s.kind === "lines" ? !!p.confirmed : !!p.choice; }
+function progress(room) { const r = rooms[room]; if (!r || !r.slots) return [0, 0]; return [r.slots.filter(s => slotDone(room, s)).length, r.slots.length]; }
+function cleared(room) { if (room === "final") return !!(picks.final && picks.final.exported); if (ep && ep.rooms && ep.rooms[room] === "working") return false; return !!(picks[room] && (picks[room].locked || picks[room].clearedAt)); }
+function allPicked(room) { const [a, n] = progress(room); return n > 0 && a >= n; }
+function status(room) {
+  if (cleared(room)) return "cleared";
+  const i = ORDER.indexOf(room), prevOk = i === 0 || cleared(ORDER[i - 1]);
+  const st = (ep && ep.rooms && ep.rooms[room]) || "locked";
+  if (!prevOk) return "locked";
+  if (room === "final" && !ORDER.slice(0, 4).every(cleared)) return "locked";
+  return rooms[room] && st !== "locked" && st !== "working" ? "ready" : "working";
+}
+function etaInfo(room) {   // {left, frac, step} for a room Claude is building, from videos/<id>.eta[room] = {start, mins, step}
+  const e = ep && ep.eta && ep.eta[room]; if (!e || !e.start) return null;
+  const el = (Date.now() - Date.parse(e.start)) / 60000, mins = e.mins || TYPICAL[room] || 10;
+  return { left: Math.max(0, mins - el), frac: Math.min(.97, el / mins), step: e.step || "", over: el > mins };
+}
+const etaTxt = m => m < 1 ? "under a minute" : m < 60 ? `~${Math.ceil(m)} min` : `~${(m / 60).toFixed(1)} h`;
+function etaLine(room) {
+  const st = status(room), e = etaInfo(room);
+  if (st === "working") return e ? (e.over ? `Almost ready (${esc(e.step || "finishing up")})` : `Ready in ${etaTxt(e.left)}${e.step ? " · " + esc(e.step) : ""}`) : `Ready in ${etaTxt(TYPICAL[room])} once Claude starts`;
+  if (st === "locked") return `Takes ${etaTxt(TYPICAL[room])} to build after the room before it is cleared`;
+  return "";
+}
+const STATUS_TXT = { locked: "LOCKED", working: "SUMMONING", ready: "ENTER", cleared: "CLEARED" };
+function xp() { let x = career; for (const id of ORDER) { const p = P(id); for (const k in p) { if (p[k].choice || p[k].confirmed) x += XP_PICK; if (p[k].note) x += XP_NOTE; } if (cleared(id)) x += XP_CLEAR; }
+  return x + ((picks.final && picks.final.notes) || []).length * XP_NOTE; }
+let lastGrade = null;
+function renderHud() { const x = xp(); let g = GRADES[0], next = GRADES[1]; GRADES.forEach((G, i) => { if (x >= G[0]) { g = G; next = GRADES[i + 1]; } });
+  $("#gradeBadge").textContent = g[1]; $("#xpLabel").textContent = next ? `Cursed energy ${x} / ${next[0]}` : `Cursed energy ${x} · max grade`;
+  $("#xpBar").style.width = (next ? Math.min(100, 100 * (x - g[0]) / (next[0] - g[0])) : 100) + "%";
+  if (lastGrade && lastGrade !== g[1]) { SFX_LEVEL(); toast(`Promoted to ${g[1]}!`); } lastGrade = g[1]; }
+function toast(t) { const el = $("#toast"); el.textContent = t; el.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => el.hidden = true, 2600); }
+
+// ═════════ render loop ═════════
+let anim = []; (function loop(t) { anim.forEach(f => f(t)); requestAnimationFrame(loop); })(0);
+function sprite(cv, id, k = 2) { cv.width = 32 * k; cv.height = 32 * k; const g = cv.getContext("2d"); g.imageSmoothingEnabled = false;
+  const ST = { locked: "sleep", working: "work", ready: "beckon", cleared: "cheer" };
+  anim.push(t => { g.clearRect(0, 0, cv.width, cv.height); drawHost(g, id, 0, 0, k, t, ST[status(id)] || "idle", bpmOf()); }); }
+const bpmOf = () => (rooms.music && rooms.music.bpm) || 97;
+
+function renderMap() {
+  current = null; $("#mapBtn").hidden = true; anim = [];
+  const v = $("#view"), allClear = cleared("final");
+  v.innerHTML = `<div class="wrap">
+    <canvas class="sky px" id="sky" aria-label="Night Tokyo skyline with Tokyo Tower"></canvas>
+    ${titleHtml()}
+    ${projectsHtml()}
+    ${prepHtml()}
+    ${nextUpHtml()}
+    <section class="path">${ORDER.map((id, i) => { const c = CAST[id], st = status(id), [a, n] = progress(id);
+      return `<button class="node ${st}" data-room="${id}" ${st === "locked" ? 'aria-disabled="true"' : ""} aria-label="${esc(c.name)}, ${esc(c.place)}: ${STATUS_TXT[st]}">
+        <span class="step">${i + 1}</span><canvas class="px" data-sprite="${id}"></canvas>
+        <span style="display:grid;gap:4px;min-width:0"><span class="name">${esc(c.place)}</span><span class="host">${esc(c.name)} ${esc(c.title)}</span>
+        <span class="muted" style="font-size:15px">${id === "final" && st !== "working" && st !== "locked" ? "Final review + the Export Curse" : n && st !== "working" && st !== "locked" ? `${a} / ${n} picks` : `<span data-eta="${id}">${etaLine(id)}</span>`}</span>
+        ${st === "working" && etaInfo(id) ? `<span class="bar" style="height:8px"><i data-etabar="${id}" style="width:${100 * etaInfo(id).frac}%"></i></span>` : ""}</span>
+        <span class="st">${STATUS_TXT[st]}</span></button>`; }).join("")}</section></div>`;
+  const sky = $("#sky"); anim.push(t => drawSky(sky, t, allClear));
+  v.querySelectorAll("[data-sprite]").forEach(cv => sprite(cv, cv.dataset.sprite, 2));
+  v.querySelectorAll("[data-title]").forEach(b => b.onclick = () => setTitle(b.dataset.title));
+  const tf = $("#titleForm"); if (tf) tf.onsubmit = e => { e.preventDefault(); const val = $("#titleOwn").value.trim(); if (val) setTitle(val); };
+  const ng = $("#nextGo"); if (ng) ng.onclick = () => { SFX_NAV(); expandDomain(ng.dataset.room, () => { location.hash = ng.dataset.room; }); };
+  const rn = $("#renameBtn"); if (rn) rn.onclick = () => { renaming = true; renderMap(); };
+  wirePrep();
+  v.querySelectorAll(".node").forEach(b => b.onclick = () => { const id = b.dataset.room, st = status(id);
+    if (st === "locked") { SFX_NAV(); location.hash = id; return; }
+    SFX_NAV(); expandDomain(id, () => { location.hash = id; }); });
+}
+
+// ── before the edit: script, vision notes and assets for Claude (db prep/current, files in the asset store) ──
+let prep = { script: "", notes: "", assets: [] }, assetsApi = null, prepOpen = null, vidSwap = false;
+function videoHtml() {
+  const vd = prep.video, now = ep && ep.fileTitle;
+  if (vd && !vidSwap) return `<div class="opt" style="max-width:520px">${vd.kind === "upload" ? `<video controls playsinline preload="metadata" src="${blob(vd.id)}"></video>` : ""}
+      <div class="t">${esc(vd.name || vd.url || "")}</div><div class="d">Waiting for Claude to set it up as a project${vd.kind === "link" ? " · from a link" : vd.kind === "inbox" ? " · in the Mac inbox" : ""}</div>
+      <div class="row"><button class="btn" id="vidSwap">Use a different video</button></div></div>`;
+  const shown = vd ? `<div class="opt" style="max-width:520px">${vd.kind === "upload" ? `<video controls playsinline preload="metadata" src="${blob(vd.id)}"></video>` : ""}
+      <div class="t">${esc(vd.name || vd.url || "")}</div><div class="d">${vd.kind === "upload" ? "Uploaded here" : vd.kind === "link" ? "From a link" : "In the Mac inbox"}${vd.url && vd.kind === "link" ? " · " + esc(vd.url) : ""}</div>
+      <div class="row"><button class="btn" id="vidSwap">Swap video</button></div></div>`
+    : now ? `<div class="muted">Now editing: ${esc(now)}</div><div class="row"><button class="btn" id="vidSwap">Swap video</button></div>` : "";
+  const pick = `<div style="display:grid;gap:8px">
+      <div class="muted" style="font-size:15px">Any length. Drop the video in <b>~/Editing/studio/inbox</b> on your Mac, then tap the button.</div>
+      <div class="row"><button class="btn gold" id="vidInboxBtn">It's in the Mac inbox</button></div>
+      <form class="row" id="vidLinkForm"><input type="text" id="vidLink" style="flex:1 1 240px" placeholder="Not on the Mac? Paste a Google Drive or Dropbox link"><button class="btn" type="submit">Use link</button></form>
+      ${vidSwap ? `<div><button class="btn" id="vidCancel">Cancel</button></div>` : ""}</div>`;
+  return pick;
+}
+// ── projects: switch between videos, or add a video for a new one ──
+let projects = [], metaCur = {}, projOpen = null;
+function projectsHtml() {
+  const open = !!projOpen;
+  projects.forEach(p => { if (p.id === vidId && videoTitle()) p.title = videoTitle(); });
+  const cur = projects.find(p => p.id === vidId);
+  return `<details class="panel slot" id="projBox" ${open ? "open" : ""}><summary><span class="chev" aria-hidden="true">▶</span>
+    <span style="display:grid;gap:4px;min-width:0"><h2>Projects</h2><span class="now">${cur ? "Open: " + esc(cur.title) : "No project open"} · ${projects.length} project${projects.length === 1 ? "" : "s"}${prep.video ? " · new video waiting" : ""}</span></span><span></span>
+    <span class="chip ${prep.video ? "on" : ""}">${prep.video ? "NEW VIDEO" : "+ ADD"}</span></summary>
+    ${projects.length ? `<div class="label">Your projects</div><div class="opts">${projects.map(p => `<button class="opt ${p.id === vidId ? "picked" : ""}" style="text-align:left" data-proj="${esc(p.id)}"><span class="t">${esc(p.title)}</span><span class="d">${p.id === vidId ? "Open now" : "Open this project"}${p.created ? " · " + esc(p.created) : ""}</span></button>`).join("")}</div>` : ""}
+    <div class="label">New project: add a video</div>${videoHtml()}</details>`;
+}
+function openProject(id) { if (!db || id === vidId) return; SFX_NAV();
+  const body = Object.assign({}, metaCur, { video: id, previous: vidId || null }); queue(() => db.doc("meta/current").set(body)); toast("Opening project"); }
+function setVideo(v) { prep.video = Object.assign(v, { at: new Date().toISOString() }); vidSwap = false; SFX_PICK();
+  prep.script = ($("#prepScript") || {}).value ?? prep.script; prep.notes = ($("#prepNotes") || {}).value ?? prep.notes;
+  savePrep("Video set: Claude will pick it up");
+  if (db) queue(() => db.collection("requests").add({ video: vidId || null, room: "prep", kind: "video", text: `New video to edit: ${v.name || v.url}`, at: new Date().toISOString(), status: "new" }));
+  renderMap(); }
+function prepHtml() {
+  const as = prep.assets || [], n = as.length, has = !!(prep.script || prep.notes || n);
+  const open = !!prepOpen;
+  const media = a => /^image\//.test(a.type || "") ? `<img class="thumb" alt="" src="${blob(a.id)}" loading="lazy">` : /^video\//.test(a.type || "") ? `<video controls playsinline preload="none" src="${blob(a.id)}"></video>` : `<div class="d">${esc(a.type || "file")}</div>`;
+  return `<details class="panel slot" id="prepBox" ${open ? "open" : ""}><summary><span class="chev" aria-hidden="true">▶</span>
+    <span style="display:grid;gap:4px;min-width:0"><h2>Before the edit: script, vision, assets</h2><span class="now">${[prep.script ? "Script added" : "No script", prep.notes ? "vision notes added" : "no vision notes", n + " asset" + (n === 1 ? "" : "s")].join(" · ")}</span></span><span></span><span class="chip ${has ? "on" : ""}">${has ? "ADDED" : "OPEN"}</span></summary>
+    <label class="label" for="prepScript">Script</label><textarea id="prepScript" rows="8" placeholder="Paste the script for this video">${esc(prep.script || "")}</textarea>
+    <label class="label" for="prepNotes">Vision and notes</label><textarea id="prepNotes" rows="5" placeholder="What it's for, the feel you want, must-haves, things to avoid, reference videos">${esc(prep.notes || "")}</textarea>
+    <div class="row"><button class="btn gold" id="prepSave">Save script and notes</button></div>
+    <div class="label">Assets: social proof, screenshots, logos, b-roll</div>
+    ${n ? `<div class="opts">${as.map((a, i) => `<div class="opt">${media(a)}<div class="t">${esc(a.name)}</div>
+      <input type="text" data-assetnote="${i}" value="${esc(a.note || "")}" placeholder="What is it? Where should it go?">
+      <div class="row"><button class="btn" data-assetdel="${i}">Remove</button></div></div>`).join("")}</div>` : ""}
+    ${assetsApi ? `<div class="row"><label class="btn" for="prepFiles">+ Add assets</label><input type="file" id="prepFiles" multiple hidden accept="image/*,video/*,application/pdf,text/*,.csv,.md,.json"><span class="muted" style="font-size:15px">Up to 20 MB each. Bigger files: drop them in ~/Editing/studio/inbox on the Mac.</span></div>` : `<span class="muted" style="font-size:15px">Open this page on claude.ai to add assets.</span>`}
+  </details>`;
+}
+function savePrep(msg) { if (!db) { toast("Open this page on claude.ai to save"); return Promise.resolve(); }
+  prep.updatedAt = new Date().toISOString(); const body = JSON.parse(JSON.stringify(prep)); return queue(() => db.doc("prep/current").set(body).then(() => { if (msg) toast(msg); })); }
+function wirePrep() {
+  const box = $("#prepBox"); if (box) box.ontoggle = () => { prepOpen = box.open; };
+  const pb = $("#projBox"); if (pb) pb.ontoggle = () => { projOpen = pb.open; };
+  const tb = $("#titleBox"); if (tb) tb.ontoggle = () => { titleOpen = tb.open; };
+  document.querySelectorAll("[data-proj]").forEach(b => b.onclick = () => openProject(b.dataset.proj));
+  const sw = $("#vidSwap"); if (sw) sw.onclick = () => { vidSwap = true; renderMap(); };
+  const vc = $("#vidCancel"); if (vc) vc.onclick = () => { vidSwap = false; renderMap(); };
+  const lf = $("#vidLinkForm"); if (lf) lf.onsubmit = e => { e.preventDefault(); const u = $("#vidLink").value.trim(); if (!/^https:\/\//.test(u)) { toast("Paste a link that starts with https://"); return; } setVideo({ kind: "link", url: u, name: u.replace(/^https:\/\/(www\.)?/, "").slice(0, 60) }); };
+  const ib = $("#vidInboxBtn"); if (ib) ib.onclick = () => setVideo({ kind: "inbox", name: "Newest video in the Mac inbox" });
+  const vf = $("#vidFile"); if (vf) vf.onchange = async () => { const file = vf.files[0]; vf.value = ""; if (!file) return;
+    if (file.size > 20 * 1024 * 1024) { toast(`${file.name} is over 20 MB: use a link or the Mac inbox`); return; }
+    toast(`Uploading ${file.name}…`); try { const r = await assetsApi.upload(file); setVideo({ kind: "upload", id: r.id, name: file.name, type: r.contentType || file.type, size: r.sizeBytes }); } catch (e) { toast(e && e.message ? e.message : `Couldn't upload ${file.name}`); } };
+  if ($("#prepSave")) $("#prepSave").onclick = () => { prep.script = $("#prepScript").value; prep.notes = $("#prepNotes").value; SFX_PICK(); savePrep("Saved for Claude"); };
+  document.querySelectorAll("[data-assetnote]").forEach(inp => inp.onchange = () => { prep.assets[+inp.dataset.assetnote].note = inp.value.trim(); savePrep("Asset note saved"); });
+  document.querySelectorAll("[data-assetdel]").forEach(b => b.onclick = () => { const a = prep.assets.splice(+b.dataset.assetdel, 1)[0]; savePrep("Removed"); renderMap();
+    if (assetsApi && a) assetsApi.delete(a.id).catch(() => {}); });
+  const f = $("#prepFiles"); if (f) f.onchange = async () => { const files = [...f.files]; f.value = "";
+    prep.script = $("#prepScript").value; prep.notes = $("#prepNotes").value;
+    for (const file of files) {
+      if (file.size > 20 * 1024 * 1024) { toast(`${file.name} is over 20 MB: drop it in the Mac inbox instead`); continue; }
+      toast(`Uploading ${file.name}…`);
+      try { const r = await assetsApi.upload(file); (prep.assets = prep.assets || []).push({ id: r.id, name: file.name, type: r.contentType || file.type, size: r.sizeBytes, at: new Date().toISOString() }); await savePrep(`${file.name} added`); }
+      catch (e) { toast(e && e.message ? e.message : `Couldn't upload ${file.name}`); } }
+    renderMap(); };
+}
+
+// ── one-line "what to do next" on the map ──
+function nextUpHtml() {
+  if (!ep || !videoTitle()) return "";
+  let msg = "", go = "";
+  for (const id of ORDER) { const st = status(id);
+    if (st === "ready") { msg = id === "final" ? "Watch the preview, then beat the Export Curse in Ryo's room." : `Enter ${CAST[id].name}'s room, make your picks, then lock them in.`; go = id; break; }
+    if (st === "working") { msg = `${CAST[id].name} is building the next room. ${etaLine(id)}.`; break; } }
+  if (!msg) msg = cleared("final") ? "All done. The export is on its way." : "Lock in the open room to keep going.";
+  return `<section class="panel nextup"><div style="display:grid;gap:4px;min-width:0"><span class="label">Next up</span><span>${esc(msg)}</span></div>${go ? `<button class="btn gold" data-room="${go}" id="nextGo">Go</button>` : ""}</section>`;
+}
+// ── the video's title: chosen once, from Claude's suggestions, the file name, or typed ──
+let renaming = false, titleOpen = false;
+const videoTitle = () => (picks.title && picks.title.title) || "";
+function titleHtml() {
+  if (!ep) return `<section class="panel empty"><h2>No video loaded</h2><p class="muted" style="margin:0">Open Projects below and add the video you want to edit.</p></section>`;
+  const t = videoTitle();
+  if (t && !renaming) return `<details class="panel slot" id="titleBox" ${titleOpen ? "open" : ""}><summary><span class="chev" aria-hidden="true">▶</span>
+      <span style="display:grid;gap:4px;min-width:0"><span class="label">Now editing</span><h2 style="color:var(--gold)">${esc(t)}</h2></span><span></span><span></span></summary>
+      <p class="muted" style="margin:0">Clear each district in order. Every room unlocks the next with options built on your picks.</p>
+      <div class="row"><button class="btn" id="renameBtn">Rename</button></div></details>`;
+  const opts = [...(ep.titleOptions || []), ...(ep.fileTitle ? [ep.fileTitle] : [])].sort((a, b) => (b === ep.titleRec ? 1 : 0) - (a === ep.titleRec ? 1 : 0));
+  return `<section class="panel" style="display:grid;gap:12px"><div class="label">New video</div><h2>Name this video</h2>
+      <p class="muted" style="margin:0">Pick a title (ideas from your script, or the file's name) or type your own. You can rename it any time.</p>
+      <div class="opts">${opts.map(o => `<button class="opt ${o === ep.titleRec ? "rec" : ""}" style="text-align:left" data-title="${esc(o)}">${o === ep.titleRec ? '<span class="recb">★ Recommended</span>' : ""}<span class="t">${esc(o)}</span>${o === ep.titleRec && ep.titleWhy ? `<span class="why">${esc(ep.titleWhy)}</span>` : ""}${o === ep.fileTitle ? '<span class="d">The file\'s name</span>' : '<span class="d">From your script</span>'}</button>`).join("")}</div>
+      <form id="titleForm" class="row"><label class="label" for="titleOwn" style="flex-basis:100%">Or type your own</label><input type="text" id="titleOwn" style="flex:1 1 220px" placeholder="Your title"><button class="btn gold" type="submit">Use this title</button></form></section>`;
+}
+function setTitle(t) { picks.title = { title: t, at: new Date().toISOString() }; renaming = false; SFX_PICK(); toast("Title set");
+  if (db && vidId) queue(() => db.doc(`videos/${vidId}/picks/title`).set(picks.title)); renderMap(); }
+
+function renderPeek(id) {
+  current = id; $("#mapBtn").hidden = false; anim = [];
+  const c = CAST[id], prev = ORDER[ORDER.indexOf(id) - 1];
+  $("#view").innerHTML = `<div class="wrap">
+    <canvas class="scene px" id="scene" aria-label="${esc(c.name)}'s room, locked"></canvas>
+    <section class="panel" style="display:grid;gap:10px"><div class="label">🔒 Locked · peek</div>
+      <h2>${esc(c.name)} ${esc(c.title)}: what you'll pick here</h2>
+      <ul style="margin:0;padding-left:20px;display:grid;gap:6px">${(PEEK[id] || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+      <p class="muted" style="margin:0">Opens after you lock in ${esc(CAST[prev] ? CAST[prev].name : "the previous host")}'s picks. ${esc(etaLine(id))}. Every slot comes with a ★ recommended option.</p>
+      ${rooms[id] && ((rooms[id].slots || []).length || rooms[id].video) ? `<div><button class="btn gold" id="walkIn">Walk in (preview)</button></div>` : `<p class="muted" style="margin:0">This room isn't stocked yet, so there's nothing to preview.</p>`}</section></div>`;
+  const wi = $("#walkIn"); if (wi) wi.onclick = () => { SFX_NAV(); expandDomain(id, () => { location.hash = id + "-preview"; }); };
+  const cv = $("#scene"); cv.width = SW; cv.height = SH; const g = cv.getContext("2d"); g.imageSmoothingEnabled = false; const [hx, hy] = HOST_AT[id];
+  anim.push(t => { SCENES[id](g, t, id === "final" ? 5 : bpmOf()); g.fillStyle = "rgba(7,6,26,.45)"; g.fillRect(0, 0, SW, SH); drawHost(g, id, hx, hy, 2, t, "sleep", bpmOf()); });
+}
+function renderRoom(id) {
+  current = id; $("#mapBtn").hidden = false; anim = [];
+  const c = CAST[id], r = rooms[id] || {}, st = PREVIEW ? "ready" : status(id);
+  const v = $("#view"), [a, n] = progress(id);
+  v.innerHTML = `<div class="wrap">
+    ${PREVIEW ? `<section class="panel nextup"><div style="display:grid;gap:4px"><span class="label">👁 Preview · read-only</span><span>This is how ${esc(c.name)}'s room will look. It opens for real after you lock in ${esc(CAST[ORDER[ORDER.indexOf(id) - 1]].name)}'s picks.</span></div><button class="btn" id="backPeek">Back</button></section>` : ""}
+    <canvas class="scene px" id="scene" aria-label="${esc(c.name)}'s room: ${esc(c.place)}"></canvas>
+    <div class="dialog" id="dlg"></div>
+    ${st === "working" ? `<section class="panel empty"><h2>${esc(c.name)} is preparing your options</h2><p class="muted" style="margin:0" data-eta="${id}">${etaLine(id)}</p>
+      <div class="bar" style="width:min(100%,360px)"><i data-etabar="${id}" style="width:${etaInfo(id) ? 100 * etaInfo(id).frac : 4}%"></i></div>
+      ${(r.slots || []).length ? `<p class="muted" style="margin:0">The first options have landed below. Start picking; more arrive as ${esc(c.name)} finishes them.</p>` : ""}</section>` : ""}
+    ${st === "working" && !(r.slots || []).length ? "" : `
+    <section class="panel quest"><div style="display:grid;gap:6px;min-width:0"><h3>Quest</h3><div>${esc(r.quest || "Make a pick in every slot.")}</div></div>
+      ${id === "final" ? `<div style="min-width:180px;flex:1 1 180px;max-width:320px"><div class="label">Export Curse</div><div class="bar hp"><i style="width:${cleared("final") ? 0 : 100}%"></i></div></div>`
+        : `<div style="min-width:180px;flex:1 1 180px;max-width:320px"><div class="label">${a} / ${n} picked${cleared(id) ? " · locked in" : ""}</div><div class="bar"><i style="width:${n ? 100 * a / n : 0}%"></i></div></div>`}</section>
+    ${id === "final" ? finalHtml(r) : (r.slots || []).map((s, i) => slotHtml(id, s, i)).join("") + lockBar(id)}`}
+  </div>`;
+  const cv = $("#scene"); cv.width = SW; cv.height = SH; const g = cv.getContext("2d"); g.imageSmoothingEnabled = false;
+  const [hx, hy] = HOST_AT[id];
+  anim.push(t => { const hp = cleared("final") ? 0 : 1 + ORDER.slice(0, 4).filter(x => !cleared(x)).length;
+    SCENES[id](g, t, id === "final" ? hp : bpmOf());
+    const rs = status(id), base = rs === "working" ? "work" : rs === "cleared" ? "cheer" : (talking ? "talk" : "act");
+    const s = performance.now() < hostStateUntil ? hostState : base; drawHost(g, id, hx, hy, 2, t, s, bpmOf()); });
+  cv.onclick = () => { hostState = "cheer"; hostStateUntil = performance.now() + 700; blip([700, 900], .05); };
+  dialogue($("#dlg"), `${c.name} ${c.title}`, (r.intro && r.intro.length) ? r.intro : c.hello, (vidId || "") + "-" + id);
+  wire(id);
+  const bp = $("#backPeek"); if (bp) bp.onclick = () => { location.hash = id; };
+  if (!PREVIEW && id !== "final" && st !== "working" && (r.slots || []).length && !cleared(id)) {
+    const [pa, pn] = progress(id), f = document.createElement("div"); f.className = "lockfab";
+    f.innerHTML = `<span class="muted">${pa} / ${pn} picked</span><button class="btn gold" ${allPicked(id) ? "" : "disabled"}>Lock in picks</button>`;
+    f.querySelector("button").onclick = () => lockIn(id, ($("#asDefault") || {}).checked); v.appendChild(f);
+  }
+}
+let talking = false;
+function dialogue(el, who, lines, key) { let i = 0, timer = null; let seen = false;
+  try { seen = !!localStorage.getItem("ccs-seen-" + key); localStorage.setItem("ccs-seen-" + key, "1"); } catch (e) {}
+  if (seen) i = lines.length - 1;
+  const show = () => { const line = lines[i] || ""; el.innerHTML = `<div class="who">${esc(who)}</div><div class="txt"></div>${i < lines.length - 1 ? '<span class="next">▼ tap</span><button class="skip" type="button">Skip</button>' : ""}`;
+    const sk = el.querySelector(".skip"); if (sk) sk.onclick = e => { e.stopPropagation(); clearInterval(timer); talking = false; i = lines.length - 1; show(); };
+    const tx = el.querySelector(".txt"); let k = 0; clearInterval(timer); talking = true;
+    timer = setInterval(() => { k += 2; tx.textContent = line.slice(0, k); if (k % 6 === 0) blip([300 + (k % 5) * 40], .02); if (k >= line.length) { clearInterval(timer); talking = false; } }, 28); };
+  el.onclick = () => { if (i < lines.length - 1) { i++; show(); } }; show(); }
+function react(line) { hostState = "cheer"; hostStateUntil = performance.now() + 900; const d = $("#dlg"); if (d && line) { d.querySelector(".txt").textContent = line; } }
+
+function optMedia(s, o) {
+  if (o.video) return `<video controls playsinline preload="none" poster="${o.poster ? blob(o.poster) : ""}" src="${blob(o.video)}"></video>`;
+  if (o.image) return `<img class="thumb" alt="${esc(o.label)}" src="${blob(o.image)}" loading="lazy">`;
+  if (o.audio) return `<button class="btn" data-play="${esc(o.audio)}">▶ Play</button>`;
+  return "";
+}
+const recFirst = opts => [...(opts || [])].sort((a, b) => (b.rec ? 1 : 0) - (a.rec ? 1 : 0));
+function slotHtml(room, s, idx) {
+  const pk = P(room)[s.id] || {};
+  if (s.kind === "lines") return `<section class="panel slot"><div class="slot-top"><h2>${esc(s.label)}</h2><span class="label">${pk.confirmed ? "confirmed" : "open"}</span></div>
+    ${s.prompt ? `<div class="muted">${esc(s.prompt)}</div>` : ""}
+    <div>${(s.lines || []).map(l => { const st = (pk.lines || {})[l.id] || {}; const on = st.on !== false;
+      return `<div class="line"><input type="checkbox" id="l-${esc(l.id)}" data-line="${esc(s.id)}|${esc(l.id)}" ${on ? "checked" : ""} aria-label="Keep this line">
+        <input type="text" id="lt-${esc(l.id)}" data-linetext="${esc(s.id)}|${esc(l.id)}" value="${esc(st.text ?? l.text)}"></div>`; }).join("")}</div>
+    <div class="row"><button class="btn ${pk.confirmed ? "gold" : ""}" data-confirm="${esc(s.id)}">${pk.confirmed ? "Confirmed" : "Confirm these lines"}</button></div></section>`;
+  const lock = (cleared(room) && room !== "final") || PREVIEW, dflt = ((defaults || {})[room] || {})[s.id];
+  const cur = (s.options || []).find(o => o.id === pk.choice);
+  const key = room + "|" + s.id;
+  const firstOpen = (r => { const sl = (rooms[room] || {}).slots || []; const f = sl.find(x => !slotDone(room, x)); return f && f.id === s.id; })();
+  const open = openSlots.has(key) ? openSlots.get(key) : (!lock && firstOpen);
+  const thumb = cur ? (cur.image || cur.poster) : null;
+  return `<details class="panel slot" data-slotkey="${esc(key)}" ${open ? "open" : ""}>
+    <summary><span class="chev" aria-hidden="true">▶</span>
+      <span style="display:grid;gap:4px;min-width:0"><h2>${esc(s.label)}</h2><span class="now">${cur ? "Picked: " + esc(cur.label) : "Not picked yet"}${pk.note ? " · note added" : ""}</span></span>
+      ${thumb ? `<img class="mini" alt="" src="${blob(thumb)}">` : "<span></span>"}
+      <span class="chip ${cur ? "on" : ""}">${PREVIEW ? "PREVIEW" : lock ? "🔒 LOCKED" : cur ? "PICKED" : "OPEN"}</span></summary>
+    ${s.prompt ? `<div class="muted">${esc(s.prompt)}</div>` : ""}
+    <div class="opts">${recFirst(s.options).map(o => `<div class="opt ${pk.choice === o.id ? "picked" : ""} ${o.rec ? "rec" : ""}">${o.rec ? '<span class="recb">★ Recommended</span>' : ""}${dflt === o.id ? '<span class="defb">Your default</span>' : ""}${optMedia(s, o)}
+      <div class="t">${esc(o.label)}</div>${o.desc ? `<div class="d">${esc(o.desc)}</div>` : ""}${o.rec && o.why ? `<div class="why">${esc(CAST[room].name)}: ${esc(o.why)}</div>` : ""}
+      <div class="row"><button class="btn ${pk.choice === o.id ? "gold" : ""}" data-pick="${esc(s.id)}" data-opt="${esc(o.id)}" ${lock ? "disabled" : ""}>${pk.choice === o.id ? "Picked" : (o.cta || "Pick")}</button></div></div>`).join("")}</div>
+    <label class="label" for="n-${esc(s.id)}">Note for ${esc(CAST[room].name)} (optional)</label>
+    <input type="text" id="n-${esc(s.id)}" data-note="${esc(s.id)}" value="${esc(pk.note || "")}" placeholder="e.g. louder, darker, try another concept" ${lock ? "disabled" : ""}></details>`;
+}
+function lockBar(room) {
+  if (PREVIEW) return "";
+  const [a, n] = progress(room), lock = cleared(room), c = CAST[room];
+  if (lock) return `<section class="panel lockbar locked"><div style="display:grid;gap:4px"><h2 style="color:var(--gold)">🔒 Picks locked in</h2><span class="muted">${esc(c.name)} has your picks. Unlock only if you want to change them.</span></div>
+    <button class="btn" id="unlockBtn">Unlock</button></section>`;
+  return `<section class="panel lockbar"><div style="display:grid;gap:6px;min-width:0"><h2>${allPicked(room) ? "Ready to lock in" : `Pick every slot to lock in (${a} / ${n})`}</h2>
+      <label class="row" style="font-size:16px" for="asDefault"><input type="checkbox" id="asDefault" style="width:20px;height:20px;accent-color:var(--gold)"> Make these my defaults for future videos</label></div>
+    <button class="btn gold" id="lockBtn" ${allPicked(room) ? "" : "disabled"}>Lock in picks</button></section>`;
+}
+function finalHtml(r) {
+  const notes = (picks.final && picks.final.notes) || [], open = ORDER.slice(0, 4).every(cleared), done = cleared("final");
+  return `<section class="panel final" style="display:grid;gap:10px"><h2>${esc(r.videoLabel || "Latest preview")}</h2>
+      ${r.video ? `<video id="prev" controls playsinline preload="metadata" src="${blob(r.video)}"></video>` : `<p class="muted">The full preview lands here.</p>`}
+      <label class="label" for="noteTxt">Note at the current second</label><textarea id="noteTxt" rows="2" placeholder="e.g. the whoosh here is too loud"></textarea>
+      <div><button class="btn" id="addNote" ${PREVIEW ? "disabled" : ""}>Pin note at this second</button></div>
+      <div class="notes">${notes.map(n => `<div class="note"><b>${fmt(n.t)}</b><span>${esc(n.text)}</span></div>`).join("") || '<span class="muted">No notes yet.</span>'}</div></section>
+    ${(r.slots || []).map(s => slotHtml("final", s)).join("")}
+    <section class="panel empty"><h2 style="color:var(--neon)">${done ? "The Export Curse is exorcised" : "Boss: the Export Curse"}</h2>
+      <p class="muted" style="margin:0">${done ? `Claude has your go for the final export. ${(() => { const e = ep && ep.eta && ep.eta.export; if (!e) return `It takes about ${etaTxt(TYPICAL.export)} once it starts.`; const el = (Date.now() - Date.parse(e.start)) / 60000, m = e.mins || TYPICAL.export; return el >= m ? "Finishing up the export." : `Export ready in ${etaTxt(m - el)}${e.step ? " · " + esc(e.step) : ""}.`; })()}` : open ? "Every district is clear. Open the domain to approve the export." : "It's still feeding on unfinished rooms."}</p>
+      <button class="btn gold" id="exportBtn" ${open && !done && !PREVIEW ? "" : "disabled"}>Domain Expansion: Infinite Premiere</button></section>`;
+}
+const fmt = t => { t = Math.max(0, t || 0); return `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`; };
+let playing = null;
+function wire(id) {
+  const v = $("#view");
+  v.querySelectorAll("[data-play]").forEach(b => b.onclick = () => { try { if (playing) playing.pause(); playing = new Audio(blob(b.dataset.play)); playing.play().catch(() => toast("Tap again to play")); hostState = "act"; hostStateUntil = performance.now() + 1500; } catch (e) {} });
+  v.querySelectorAll("video").forEach(vd => vd.onplay = () => { v.querySelectorAll("video").forEach(o => { if (o !== vd) o.pause(); }); if (playing) playing.pause(); });
+  v.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => choose(id, b.dataset.pick, b.dataset.opt));
+  v.querySelectorAll("[data-note]").forEach(inp => inp.onchange = () => saveSlot(id, inp.dataset.note, { note: inp.value.trim() }, "Note saved"));
+  v.querySelectorAll("[data-line]").forEach(cb => cb.onchange = () => { const [s, l] = cb.dataset.line.split("|"); lineEdit(id, s, l, { on: cb.checked }); });
+  v.querySelectorAll("[data-linetext]").forEach(inp => inp.onchange = () => { const [s, l] = inp.dataset.linetext.split("|"); lineEdit(id, s, l, { text: inp.value }); });
+  v.querySelectorAll("details[data-slotkey]").forEach(d => d.ontoggle = () => openSlots.set(d.dataset.slotkey, d.open));
+  const lb = $("#lockBtn"); if (lb) lb.onclick = () => lockIn(id, ($("#asDefault") || {}).checked);
+  const ub = $("#unlockBtn"); if (ub) ub.onclick = () => unlock(id);
+  v.querySelectorAll("[data-confirm]").forEach(b => b.onclick = () => saveSlot(id, b.dataset.confirm, { confirmed: true }, "Lines confirmed", true));
+  if (id === "final") { const add = $("#addNote"); if (add) add.onclick = () => { const txt = $("#noteTxt").value.trim(); if (!txt) return; addNote((($("#prev") || {}).currentTime) || 0, txt); };
+    const ex = $("#exportBtn"); if (ex) ex.onclick = () => expandDomain("final", exportBoss); }
+}
+
+// ═════════ writes ═════════
+let q = Promise.resolve();
+function queue(fn) { q = q.then(fn).catch(e => toast(e && e.code === "invalid_argument" ? "This view can't save picks" : "Couldn't save. Try again")); return q; }
+const picksPath = room => `videos/${vidId}/picks/${room}`;
+function writePicks(room) { if (!db || !vidId) { toast("Open this page on claude.ai to save picks"); return; }
+  const body = JSON.parse(JSON.stringify(picks[room] || { slots: {} })); body.updatedAt = new Date().toISOString(); return queue(() => db.doc(picksPath(room)).set(body)); }
+function afterChange(room, wasClear, msg) {
+  if (room === "final" && !wasClear && cleared(room)) { SFX_CLEAR(); }
+  if (msg) toast(msg);
+  writePicks(room); renderHud(); renderRoom(room); hostState = "cheer"; hostStateUntil = performance.now() + 900;
+}
+const openSlots = new Map(); let defaults = {};
+function lockIn(room, asDefault) {
+  if (!allPicked(room)) return; picks[room] = picks[room] || { slots: {} };
+  picks[room].locked = true; picks[room].clearedAt = new Date().toISOString(); openSlots.clear();
+  SFX_CLEAR(); toast(`${CAST[room].name}'s room cleared! +${XP_CLEAR}`);
+  if (db && vidId) queue(() => db.collection("requests").add({ video: vidId, room, kind: "cleared", text: `${CAST[room].name}'s picks locked in: build the next room`, at: new Date().toISOString(), status: "new" }));
+  if (asDefault && db) { const d = JSON.parse(JSON.stringify(defaults || {})); d[room] = {}; for (const k in P(room)) if (P(room)[k].choice) d[room][k] = P(room)[k].choice;
+    defaults = d; queue(() => db.doc("meta/defaults").set(d)); setTimeout(() => toast("Saved as your defaults"), 1400); }
+  writePicks(room); renderHud(); renderRoom(room); hostState = "cheer"; hostStateUntil = performance.now() + 1200;
+}
+function unlock(room) {
+  picks[room].locked = false; delete picks[room].clearedAt; blip([440, 330], .07); toast("Unlocked: change what you like, then lock in again");
+  if (db && vidId) queue(() => db.collection("requests").add({ video: vidId, room, kind: "unlocked", text: `${CAST[room].name}'s picks unlocked for changes`, at: new Date().toISOString(), status: "new" }));
+  writePicks(room); renderHud(); renderRoom(room);
+}
+function ensure(room, slot) { picks[room] = picks[room] || { slots: {} }; return picks[room].slots[slot] = picks[room].slots[slot] || {}; }
+function choose(room, slot, opt) { const was = cleared(room); const s = ensure(room, slot); s.choice = opt; s.at = new Date().toISOString(); SFX_PICK(); afterChange(room, was, `+${XP_PICK} cursed energy`); }
+function saveSlot(room, slot, patch, msg, big) { const was = cleared(room); const s = ensure(room, slot); let changed = false;
+  for (const k in patch) if (s[k] !== patch[k]) { s[k] = patch[k]; changed = true; } if (!changed) return; if (big) SFX_PICK(); afterChange(room, was, msg); }
+function lineEdit(room, slot, line, patch) { const s = ensure(room, slot); s.lines = s.lines || {}; s.lines[line] = Object.assign(s.lines[line] || {}, patch); s.confirmed = false; writePicks(room); }
+function addNote(t, text) { const was = cleared("final"); picks.final = picks.final || { slots: {} }; (picks.final.notes = picks.final.notes || []).push({ t, text, at: new Date().toISOString() });
+  picks.final.notes.sort((a, b) => a.t - b.t); SFX_PICK(); afterChange("final", was, `Note pinned +${XP_NOTE}`); }
+function exportBoss() { picks.final = picks.final || { slots: {} }; picks.final.exported = new Date().toISOString(); SFX_CLEAR(); setTimeout(SFX_LEVEL, 700);
+  if (db && vidId) queue(() => db.collection("requests").add({ video: vidId, room: "final", kind: "export", text: "Export Curse exorcised: run the final export", at: new Date().toISOString(), status: "new" }));
+  writePicks("final"); toast("Infinite Premiere! Export approved"); renderHud(); renderRoom("final"); }
+
+setInterval(() => { document.querySelectorAll("[data-eta]").forEach(el => el.innerHTML = etaLine(el.dataset.eta));
+  document.querySelectorAll("[data-etabar]").forEach(el => { const e = etaInfo(el.dataset.etabar); if (e) el.style.width = (100 * e.frac) + "%"; }); }, 15000);
+
+// ═════════ boot ═════════
+let PREVIEW = false;
+function route() { const h = location.hash.slice(1), pv = h.endsWith("-preview"), id = pv ? h.slice(0, -8) : h; PREVIEW = false;
+  if (!CAST[id]) return renderMap();
+  if (pv && status(id) === "locked") { PREVIEW = true; return renderRoom(id); }
+  status(id) === "locked" ? renderPeek(id) : renderRoom(id); }
+let entering = false;
+window.addEventListener("hashchange", () => { if (playing) playing.pause(); route(); });
+$("#mapBtn").onclick = () => { SFX_NAV(); location.hash = ""; };
+$("#sndBtn").onclick = () => { SOUND = !SOUND; $("#sndBtn").textContent = SOUND ? "Sound on" : "Sound off"; try { localStorage.setItem("ccs-sound", SOUND ? "on" : "off"); } catch (e) {} if (SOUND) blip([660, 990]); };
+$("#sndBtn").textContent = SOUND ? "Sound on" : "Sound off";
+renderHud(); route();
+
+function rerender() { renderHud(); const f = document.activeElement; if (f && (f.tagName === "INPUT" || f.tagName === "TEXTAREA")) return; if (document.querySelector("video:not([paused])") && current) { const pl = [...document.querySelectorAll("video")].some(v => !v.paused); if (pl) return; } current ? renderRoom(current) : renderMap(); }
+function subscribeVideo(id) {
+  unsubs.forEach(u => u()); unsubs = []; vidId = id; rooms = {}; picks = {};
+  unsubs.push(db.doc("videos/" + id).onSnapshot(s => { ep = s.exists ? s.data() : null; rerender(); }, () => {}));
+  unsubs.push(db.collection(`videos/${id}/rooms`).onSnapshot(s => { rooms = {}; s.docs.forEach(d => rooms[d.id] = d.data()); rerender(); }, () => {}));
+  unsubs.push(db.collection(`videos/${id}/picks`).onSnapshot(s => { const n = {}; s.docs.forEach(d => n[d.id] = JSON.parse(JSON.stringify(d.data()))); picks = n; rerender(); }, () => {}));
+}
+(async () => {
+  const timer = setTimeout(() => toast("The studio data can't be reached yet"), 10000);
+  try { db = await (window.claude && window.claude.use ? window.claude.use("db") : null); } catch (e) { db = null; }
+  if (!db) { clearTimeout(timer); return; }
+  db.doc("meta/defaults").onSnapshot(s => { defaults = s.exists ? s.data() : {}; }, () => {});
+  db.doc("prep/current").onSnapshot(s => { prep = s.exists ? JSON.parse(JSON.stringify(s.data())) : { script: "", notes: "", assets: [] }; prep.assets = prep.assets || []; if (!current) rerender(); }, () => {});
+  try { assetsApi = await window.claude.use("assets"); } catch (e) { assetsApi = null; }
+  if (!current) rerender();
+  db.collection("videos").onSnapshot(s => { projects = s.docs.map(d => { const x = d.data() || {}; return { id: d.id, title: x.title || x.titleRec || x.fileTitle || d.id, created: x.created || "" }; }).sort((a, b) => (b.created || "").localeCompare(a.created || "")); if (!current) rerender(); }, () => {});
+  db.doc("meta/current").onSnapshot(s => { clearTimeout(timer); const d = s.exists ? s.data() : {}; metaCur = JSON.parse(JSON.stringify(d)); career = d.career || 0; if (d.video && d.video !== vidId) subscribeVideo(d.video); else rerender(); }, () => clearTimeout(timer));
+})();
+</script>
+
+</body></html>

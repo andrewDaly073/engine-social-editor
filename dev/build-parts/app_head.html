@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Engine Social Editor</title>
+<meta name="claude:search" content="A clean video editor with a dark glass interface where you watch Claude edit a video live. It has an overview of projects and their pipeline, a prep page for the script and assets, an Edit Bay with a program monitor, a six-track timeline and a feed of every cut with its reason that you can replay step by step, and a review page for notes and export approval. Also known as an AI video editor, NLE, timeline editor or editing hub.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;650;700;800&display=swap">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:#070912;color:#eef0f6;font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-top:env(safe-area-inset-top,0px)}
+button{font:inherit;color:inherit;cursor:pointer}
+[hidden]{display:none!important}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40;max-width:calc(100% - 32px);padding:12px 16px;
+  font:600 14px/1.4 Inter,system-ui,sans-serif;background:rgba(20,22,34,.92);color:#eef0f6;border:1px solid rgba(255,255,255,.14);border-radius:12px;box-shadow:0 18px 40px -12px rgba(0,0,0,.7);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+@media(max-width:860px){.toast{bottom:calc(88px + env(safe-area-inset-bottom,0px))}}
